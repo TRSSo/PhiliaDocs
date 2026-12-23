@@ -10,11 +10,11 @@ category:
 
 ## 消息事件基类
 
-| 参数名  | 类型                              | 描述     |
-| ------- | --------------------------------- | -------- |
-| type    | `message`                         | 事件类型 |
-| message | [消息](../struct/message.md#消息) | 消息段   |
-| summary | string                            | 消息摘要 |
+| 参数名  | 类型                                    | 描述         |
+| ------- | --------------------------------------- | ------------ |
+| type    | `message`                               | 事件类型     |
+| message | [消息段](../struct/message.md#消息段)[] | 消息段数组   |
+| summary | string                                  | 消息可读摘要 |
 
 ## 用户消息事件
 
@@ -24,10 +24,10 @@ category:
 
 继承自[用户事件基类](README.md#用户事件基类)和[消息事件基类](#消息事件基类)
 
-| 参数名  | 类型    | 描述                 |
-| ------- | ------- | -------------------- |
-| scene   | `user`  | 事件场景             |
-| is_self | boolean | 是否是自己发送给用户 |
+| 参数名   | 类型   | 描述                                              |
+| -------- | ------ | ------------------------------------------------- |
+| scene    | `user` | 事件场景                                          |
+| is_self? | `true` | 若为机器人自身在其他终端发出的私聊消息则为 `true` |
 
 @tab 示例
 
@@ -38,7 +38,7 @@ category:
   scene: "user",
   time: 1755404533.604,
   user: { id: "tty", name: "终端" },
-  message: [ { type: "text", data: "你好" } ],
+  message: [{ type: "text", data: "你好" }],
   summary: "你好"
 }
 ```
@@ -65,9 +65,9 @@ category:
   type: "message",
   scene: "group",
   time: 1755404533.604,
-  user: { id: "tty", name: "终端" },
+  user: { id: "tty", name: "终端", card: "" },
   group: { id: "tty", name: "终端" },
-  message: [ { type: "text", data: "你好" } ],
+  message: [{ type: "text", data: "你好" }],
   summary: "你好"
 }
 ```

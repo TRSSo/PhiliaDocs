@@ -9,7 +9,7 @@ bgImageStyle:
   background-attachment: fixed
 heroText: 菲莉娅 Philia
 heroTitle: 其实这是月咏不是菲莉娅
-tagline: 通用聊天应用接口标准及 TypeScript 实现文档
+tagline: 通用聊天应用接口标准及 TypeScript / Rust 实现文档
 
 actions:
   - text: 使用指南

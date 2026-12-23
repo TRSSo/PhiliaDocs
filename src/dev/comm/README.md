@@ -10,7 +10,7 @@ category:
 
 ## 元信息
 
-客户端/服务端连接信息。
+客户端/服务端连接建立后交换的首条连接元信息。
 
 ::: tabs
 
@@ -22,7 +22,7 @@ category:
 | name    | string   | 端名称                    |
 | version | number   | 端版本号                  |
 | encode  | string[] | 支持的编码格式数组        |
-| verify  | string[] | 支持的校验格式数组        |
+| verify  | string[] | 支持的校验/压缩格式数组   |
 
 @tab 示例
 
@@ -40,59 +40,69 @@ category:
 
 ## 编码格式
 
-编码格式数组按优先级从大到小排序。
+编码格式数组按优先级从高到低排序。
 
 标准规定必须支持的编码格式为：[JSON](https://json.org) 和 [MsgPack](https://msgpack.org)，并优先使用 `MsgPack`。
 
-TypeScript 实现支持的编码格式（按优先级排序）：
+各官方实现支持的编码格式（按默认优先级排序）：
 
-[MsgPack](https://msgpack.org) [V8Serializer](https://nodejs.org/api/v8.html) [JSON](https://json.org)
+| 实现                         | 支持的编码格式                    |
+| ---------------------------- | --------------------------------- |
+| TypeScript（`TRSSo/Philia`） | `MsgPack`、`V8Serializer`、`JSON` |
+| Rust（`TRSSo/philia-rs`）    | `MsgPack`、`JSON`                 |
+
+::: info
+当 TypeScript 端与 Rust 端互联时，协商结果会自动选中双方最高优先级的公共编码 `MsgPack`。
+:::
 
 ## 校验格式
 
-标准规定必须支持的校验格式为：`None`和`CRC32`。
+标准规定必须支持的校验格式为：`None` 和 `CRC32`。
 
-`None`表示不使用校验，如果通信协议自带校验，则优先使用`None`，否则使用`CRC32`。
+- `None` 表示不附加额外校验头；若底层传输已具备帧完整性保护或位于可信本机通道，可优先使用 `None`，否则使用 `CRC32`。
+- 校验摘要直接拼接在编码负载字节之前：`CRC32` 使用 4 字节大端无符号整数（`UInt32BE`，IEEE 多项式），`MD5`（16 字节）、`SHA256`（32 字节）、`SHA3-512`（64 字节）均使用原始二进制字节而非十六进制字符串。
 
-校验数据拼接在编码数据前，`CRC32`编码使用`UInt32BE`，其他编码使用二进制格式而不是`HEX`。
-
-TypeScript 实现支持的校验格式（按强度和消耗性能程度排序）：
+TypeScript 与 Rust 实现均支持以下校验格式：
 
 `None` `CRC32` `MD5` `SHA256` `SHA3-512`
 
 ## 压缩格式
 
-由于压缩格式一般提供了校验，所以压缩格式包含在校验格式内。
+由于压缩帧格式自身带有完整性校验，压缩算法统一列在 `verify` 数组中参与协商。
 
-如果是本地通信，优先使用校验；远程通信，则优先使用压缩。
+- 本地进程间通信默认优先使用轻量校验（`None` / `CRC32`）。
+- 远程网络通信（如跨机 TCP 或 WebSocket）默认将压缩格式排在前面以节省带宽。
 
-标准不规定必须支持压缩格式，TypeScript 实现支持的压缩格式：[ZSTD](https://zstd.net) [GZIP](https://gzip.org)
+标准不强制要求支持压缩，TypeScript 与 Rust 实现均内置支持：[ZSTD](https://zstd.net) 与 [GZIP](https://gzip.org)。
 
 ## 通信格式协商
 
-1. 客户端-服务端连接建立后，发送与接收的第一条消息为元信息。
+1. 客户端与服务端底层连接建立后，双向发送与接收的第一条消息均为元信息。
 
 ::: important
-元信息规定为使用`JSON`编码，`CRC32`校验。
+元信息帧固定使用 `JSON` 编码 + `CRC32` 校验（4 字节 `UInt32BE` CRC32 头 + UTF-8 JSON 字节）。
 :::
 
-2. 收到元信息后，先检查版本号是否一致，然后检查编码格式与校验格式。
+2. 收到对端元信息后，首先校验协议 `version` 是否一致，随后分别计算**发送方向**与**接收方向**的格式：
 
-3. **发送**的编码格式：以自身支持的格式数组开始遍历，使用第一个对方支持的格式。
+3. **发送格式（本地 → 远端）**：按本地 `local` 列表顺序查找第一个远端 `remote` 也支持的项：
 
 ```js
-encode = local.encode.find(i => remote.encode.includes(i))
-verify = local.verify.find(i => remote.verify.includes(i))
+send_encode = local.encode.find(i => remote.encode.includes(i))
+send_verify = local.verify.find(i => remote.verify.includes(i))
 ```
 
-4. **接收**的解码格式：以对方支持的格式数组开始遍历，使用第一个自身支持的格式。
+4. **接收格式（远端 → 本地）**：按远端 `remote` 列表顺序查找第一个本地 `local` 也支持的项：
 
-5. 若出现以下问题，则认为连接失败，并立即关闭连接：
+```js
+recv_encode = remote.encode.find(i => local.encode.includes(i))
+recv_verify = remote.verify.find(i => local.verify.includes(i))
+```
 
-- 连接建立后5秒(send)未收到元信息
+5. 若出现以下任一情况，判定握手失败并立即关闭连接：
 
-- 元信息解码错误
-
-- 没有双方都支持的编码、校验格式
+- 连接建立后 5 秒（`send`）内未收到完整元信息
+- 元信息 CRC32 校验不通过、JSON 解码失败或 `version` 不匹配
+- 任一方向不存在双方共同支持的编码或校验格式
 
 <Catalog />
