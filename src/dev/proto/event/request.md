@@ -12,6 +12,10 @@ category:
 
 ## 请求事件基类
 
+::: tabs
+
+@tab 定义
+
 继承自[用户事件基类](README.md#用户事件基类)
 
 | 参数名  | 类型                                               | 描述         |
@@ -19,6 +23,22 @@ category:
 | type    | `request`                                          | 事件类型     |
 | state   | `pending` \| `accepted` \| `rejected` \| `ignored` | 当前请求状态 |
 | reason? | string                                             | 申请验证附言 |
+
+@tab 示例
+
+```js
+{
+  id: "req_10001",
+  type: "request",
+  scene: "user_add",
+  time: 1755404600,
+  user: { id: "20002", name: "Alice" },
+  state: "pending",
+  reason: "你好，请求添加好友"
+}
+```
+
+:::
 
 ## `user_add` 加好友请求
 
@@ -65,6 +85,7 @@ category:
 @tab 示例
 
 ```js
+// group_add（用户申请入群）
 {
   id: "789000:42",
   type: "request",
@@ -74,6 +95,17 @@ category:
   group: { id: "789000", name: "技术交流群" },
   state: "pending",
   reason: "申请入群学习"
+}
+
+// group_invite（邀请加入群聊）
+{
+  id: "789000:43",
+  type: "request",
+  scene: "group_invite",
+  time: 1755404660,
+  user: { id: "20002", name: "Bob" },
+  group: { id: "789000", name: "技术交流群" },
+  state: "pending"
 }
 ```
 

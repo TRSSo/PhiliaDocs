@@ -13,6 +13,10 @@ category:
 
 ## 事件基类
 
+::: tabs
+
+@tab 定义
+
 | 参数名 | 类型                                  | 描述                      |
 | ------ | ------------------------------------- | ------------------------- |
 | id     | string                                | 事件唯一标识符            |
@@ -22,7 +26,24 @@ category:
 | group? | [群信息](../struct/contact.md#群信息) | 关联的群信息（可选）      |
 | raw?   | 未知                                  | 平台原始事件对象          |
 
+@tab 示例
+
+```js
+{
+  id: "01K2V46ZV3FDCGY5FDWPGCHT1B",
+  type: "message",
+  scene: "user",
+  time: 1755404533
+}
+```
+
+:::
+
 ## 用户事件基类
+
+::: tabs
+
+@tab 定义
 
 继承自[事件基类](#事件基类)
 
@@ -30,7 +51,25 @@ category:
 | ------ | ----------------------------------------- | ------------ |
 | user   | [用户信息](../struct/contact.md#用户信息) | 发起事件用户 |
 
+@tab 示例
+
+```js
+{
+  id: "01K2V46ZV3FDCGY5FDWPGCHT1B",
+  type: "notice",
+  scene: "user_info",
+  time: 1755404533,
+  user: { id: "20002", name: "Alice" }
+}
+```
+
+:::
+
 ## 群事件基类
+
+::: tabs
+
+@tab 定义
 
 继承自[事件基类](#事件基类)
 
@@ -39,7 +78,26 @@ category:
 | user   | [群成员信息](../struct/contact.md#群成员信息) | 发起事件群成员 |
 | group  | [群信息](../struct/contact.md#群信息)         | 发起事件群     |
 
+@tab 示例
+
+```js
+{
+  id: "01K2V46ZV3FDCGY5FDWPGCHT1B",
+  type: "notice",
+  scene: "group_info",
+  time: 1755404533,
+  user: { id: "20002", name: "Alice", card: "Alice", role: "admin" },
+  group: { id: "789000", name: "开发交流群" }
+}
+```
+
+:::
+
 ## 模式匹配结构
+
+::: tabs
+
+@tab 定义
 
 用于按包含、排除或正则表达式过滤 ID 或平台名称（`IModeMatch`）：
 
@@ -48,7 +106,22 @@ category:
 | mode   | `include` \| `exclude` \| `regexp` | 匹配模式               |
 | list   | string \| string[]                 | 匹配目标或正则字符串组 |
 
+@tab 示例
+
+```js
+{
+  mode: "include",
+  list: ["20002", "30003"]
+}
+```
+
+:::
+
 ## 事件订阅匹配结构
+
+::: tabs
+
+@tab 定义
 
 调用 `receiveEvent` / `unreceiveEvent` 时传入的订阅规则（`Event.Handle`）：
 
@@ -59,5 +132,19 @@ category:
 | scene? | string                             | 限定订阅的具体事件场景（留空则接收该类全部场景） |
 | uid?   | [模式匹配结构](#模式匹配结构)      | 按发起事件的用户 ID 过滤                         |
 | gid?   | [模式匹配结构](#模式匹配结构)      | 按发起事件的群 ID 过滤                           |
+
+@tab 示例
+
+```js
+{
+  type: "message",
+  handle: "handle",
+  scene: "group",
+  uid: { mode: "exclude", list: ["30003"] },
+  gid: { mode: "include", list: ["789000"] }
+}
+```
+
+:::
 
 <Catalog />

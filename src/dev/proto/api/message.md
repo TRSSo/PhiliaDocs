@@ -29,15 +29,28 @@ category:
   scene: "group",
   id: "789000",
   data: [
-    { type: "mention", data: "user", id: "123456" },
-    { type: "text", data: " 你好！" }
+    { type: "mention", data: "user", id: "20002" },
+    { type: "text", data: " 你好，世界" }
   ]
+}
+```
+
+@tab 响应
+
+```js
+{
+  id: "01K2V46ZV3FDCGY5FDWPGCHT1B",
+  time: 1755404533
 }
 ```
 
 :::
 
 ## `sendMultiMsg` 发送合并转发消息
+
+::: tabs
+
+@tab 定义
 
 | 参数名 | 类型                                                          | 描述                 |
 | ------ | ------------------------------------------------------------- | -------------------- |
@@ -47,7 +60,45 @@ category:
 
 返回参数：[发送消息返回](../struct/message.md#发送消息返回)`[]`
 
+@tab 示例
+
+```js
+{
+  scene: "group",
+  id: "789000",
+  data: [
+    {
+      user: { id: "20002", name: "Alice" },
+      message: "第一条消息",
+      time: 1755404500
+    },
+    {
+      user: { id: "30003", name: "Bob" },
+      message: "第二条消息",
+      time: 1755404510
+    }
+  ]
+}
+```
+
+@tab 响应
+
+```js
+;[
+  {
+    id: "01K2V46ZV3FDCGY5FDWPGCHT1C",
+    time: 1755404535,
+  },
+]
+```
+
+:::
+
 ## `sendMsgForward` 转发单条已有消息
+
+::: tabs
+
+@tab 定义
 
 | 参数名 | 类型              | 描述                |
 | ------ | ----------------- | ------------------- |
@@ -57,7 +108,32 @@ category:
 
 返回参数：[发送消息返回](../struct/message.md#发送消息返回)
 
+@tab 示例
+
+```js
+{
+  scene: "group",
+  id: "789000",
+  mid: "01K2V46ZV3FDCGY5FDWPGCHT1B"
+}
+```
+
+@tab 响应
+
+```js
+{
+  id: "01K2V46ZV3FDCGY5FDWPGCHT1D",
+  time: 1755404540
+}
+```
+
+:::
+
 ## `getMsg` 获取单条消息
+
+::: tabs
+
+@tab 定义
 
 | 参数名 | 类型   | 描述    |
 | ------ | ------ | ------- |
@@ -65,7 +141,36 @@ category:
 
 返回参数：[消息事件](../event/message.md)（`UserMessage \| GroupMessage`）
 
+@tab 示例
+
+```js
+{
+  id: "01K2V46ZV3FDCGY5FDWPGCHT1B"
+}
+```
+
+@tab 响应
+
+```js
+{
+  id: "01K2V46ZV3FDCGY5FDWPGCHT1B",
+  type: "message",
+  scene: "group",
+  time: 1755404533,
+  user: { id: "20002", name: "Alice", card: "Alice", role: "member" },
+  group: { id: "789000", name: "开发交流群" },
+  message: [{ type: "text", data: "你好，世界" }],
+  summary: "你好，世界"
+}
+```
+
+:::
+
 ## `delMsg` 撤回消息
+
+::: tabs
+
+@tab 定义
 
 | 参数名 | 类型   | 描述            |
 | ------ | ------ | --------------- |
@@ -73,9 +178,23 @@ category:
 
 返回参数：无
 
+@tab 示例
+
+```js
+{
+  id: "01K2V46ZV3FDCGY5FDWPGCHT1B"
+}
+```
+
+:::
+
 ## `getFile` 获取文件内容或链接
 
 根据文件消息段中的文件标识符 `id` 获取可下载的 URL 或二进制内容。
+
+::: tabs
+
+@tab 定义
 
 | 参数名 | 类型   | 描述       |
 | ------ | ------ | ---------- |
@@ -83,7 +202,33 @@ category:
 
 返回参数：[二进制文件消息](../struct/message.md#二进制文件消息) \| [URL文件消息](../struct/message.md#url文件消息)
 
+@tab 示例
+
+```js
+{
+  id: "file_10001"
+}
+```
+
+@tab 响应
+
+```js
+{
+  type: "file",
+  name: "report.pdf",
+  size: 102400,
+  data: "url",
+  url: "https://example.com/files/report.pdf"
+}
+```
+
+:::
+
 ## `getChatHistory` 获取历史消息记录
+
+::: tabs
+
+@tab 定义
 
 | 参数名 | 类型                           | 描述                                                                                    |
 | ------ | ------------------------------ | --------------------------------------------------------------------------------------- |
@@ -93,3 +238,33 @@ category:
 | newer? | boolean                        | 为 `true` 时向更新方向获取，缺省或 `false` 时向更早历史方向获取                         |
 
 返回参数：[消息事件](../event/message.md)`[]`
+
+@tab 示例
+
+```js
+{
+  type: "group",
+  id: "789000",
+  count: 20,
+  newer: false
+}
+```
+
+@tab 响应
+
+```js
+;[
+  {
+    id: "01K2V46ZV3FDCGY5FDWPGCHT1B",
+    type: "message",
+    scene: "group",
+    time: 1755404533,
+    user: { id: "20002", name: "Alice", card: "Alice", role: "member" },
+    group: { id: "789000", name: "开发交流群" },
+    message: [{ type: "text", data: "你好，世界" }],
+    summary: "你好，世界",
+  },
+]
+```
+
+:::
