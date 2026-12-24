@@ -8,8 +8,8 @@ category:
 
 Philia 官方同时提供 TypeScript 与 Rust 两套应用端插件模板仓库，内置完全一致的 `config.yml` 配置规范与示例插件集（消息中间件、复读机、命令示例、群问候、事件与生命周期）。
 
-::: important
-`TRSSo/Philia` 宿主工作区的插件目录固定为单数 **`plugin/<名称>`**（由 `pnpm-workspace.yaml` 的 `plugin/*` 声明，而非 `plugins/`）。如需将 Rust 二进制项目放入 `plugin/` 并通过 `node . tui` 与 TypeScript 项目协同创建与管理，请参阅 [Rust 项目与 TUI 协同管理](../manager/rust-tui.md)。
+::: tip
+`TRSSo/Philia` 与 `TRSSo/philia-rs` 运行时均同时扫描工作区下的 **`plugin/<名称>`** 与 **`plugins/<名称>`** 目录（其中 TypeScript 插件如需共享根 `pnpm` 工作区依赖，建议放在 `pnpm-workspace.yaml` 声明的 `plugin/<名称>` 下）。除了手动 `git clone` 外，也可直接在 `node . tui` 主菜单进入 **`📦 插件管理`** 一键从镜像源克隆或生成 TypeScript / Rust 插件脚手架，详见 [Rust 项目与 TUI 协同管理](../manager/rust-tui.md)。
 :::
 
 ## TypeScript 插件模板（`Philia-App-Template`）
@@ -81,5 +81,5 @@ RUST_LOG=info cargo run -r -- run Project/App/Template
 ```
 
 ::: tip
-在 Linux 或 Windows 平台让 Rust 应用端连接 TypeScript 实现端时，请优先使用 `--rpc-type websocket`（如 `ws://127.0.0.1:9400`）或 `--rpc-type socket --target tcp://127.0.0.1:9400`，并先启动 `Server` 角色一端。详见 [跨语言互通与兼容性](../../dev/interop.md) 与 [Rust 应用与插件开发](../../dev/app/rust.md)。
+TypeScript 与 Rust 在 Linux、Windows、macOS 全平台均支持本地 `--rpc-type socket`（如 `--target Impl/NapCat`）、`tcp://` 以及 `--rpc-type websocket` 直连互通；当 Rust 应用端作为 `Client` 启动时，请先启动 `Server` 角色一端。详见 [跨语言互通与兼容性](../../dev/interop.md) 与 [Rust 应用与插件开发](../../dev/app/rust.md)。
 :::

@@ -19,7 +19,7 @@ category:
 
 ## 场景一：本机 Milky 转 OneBot v11（TCP Socket 跨语言通用模式）
 
-使用 `tcp://127.0.0.1:<端口>` 作为本地 Socket 地址时，TypeScript（`TRSSo/Philia`）与 Rust（`TRSSo/philia-rs`）在 Linux、macOS、Windows 全平台均可无缝混跑互通。
+TypeScript（`TRSSo/Philia`）与 Rust（`TRSSo/philia-rs`）在 Linux、macOS、Windows 全平台均支持通过本地 Socket（如 `Philia` / `Impl/MilkyBot`）或 `tcp://127.0.0.1:<端口>` 无缝混跑互通。
 
 ### 1. 创建 Milky 实现端
 
@@ -29,12 +29,12 @@ category:
 id: 01JSRQ10000000000000000001
 name: Milky
 server: http://127.0.0.1:3000
-access_token: "your-milky-token" # 可选：供 philia-rs 发送 Bearer 鉴权请求头
+access_token: "your-milky-token" # 可选：TS 与 philia-rs 均支持发送 Bearer 鉴权请求头
 philia:
   name: Philia
   type: Socket
   role: Server
-  path: tcp://127.0.0.1:9401 # 纯 TS 同语言部署也可填本地名 Philia
+  path: tcp://127.0.0.1:9401 # 同机部署（含跨 TS/RS）也可直接填本地名 Philia
 ```
 
 ### 2. 创建 OneBot v11 应用端桥接器
@@ -52,7 +52,7 @@ philia:
   type: Socket
   role: Client
   path:
-    - tcp://127.0.0.1:9401 # 纯 TS 同语言本地模式也可填 Impl/MilkyBot
+    - tcp://127.0.0.1:9401 # 同机部署（含跨 TS/RS）也可直接填 Impl/MilkyBot
 ```
 
 ### 3. 启动两个项目（请先启动 Server 端）
@@ -81,7 +81,7 @@ philia-rs run Project/App/OB11Adapter
 
 若协议端（如 NapCat / Lagrange / LLOneBot）运行在主机 A，而应用框架运行在主机 B，只需将 `philia.type` 切换为 `WebSocket`（或使用 `Socket` 的 `tcp://host:port`）：
 
-- **主机 A（`Project/Impl/OB11HostA/config.yml`）**：`philia` 设为 `type: WebSocket`、`role: Server`、`path: 9400`（注意：`philia-rs` 传入纯数字端口号时默认绑定 `127.0.0.1:9400`，跨机暴露可配合反向代理或使用 TypeScript 端监听）。
+- **主机 A（`Project/Impl/OB11HostA/config.yml`）**：`philia` 设为 `type: WebSocket`、`role: Server`、`path: 9400`（注：`philia-rs` 填纯数字端口时默认绑定 `127.0.0.1:9400`，跨机暴露可填 `path: "0.0.0.0:9400"` 或配合反向代理）。
 - **主机 B（`Project/App/OB11HostB/config.yml`）**：`philia` 设为 `type: WebSocket`、`role: Client`、`path: ["ws://主机A地址:9400"]`。
 
 两端连接建立后会自动协商编码与压缩格式（WebSocket 默认开启压缩优先，协商使用 `MsgPack` + `ZSTD`），并在连接成功后向下游推送 OneBot v11 `meta_event.lifecycle.connect` 事件。

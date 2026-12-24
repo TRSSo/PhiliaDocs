@@ -156,7 +156,7 @@ category:
 ::: tip TypeScript 与 Rust 发送 `code: 2` 的触发差异
 
 - **TypeScript（`TRSSo/Philia`）**：当处理器返回 `Promise`（或 Thenable）时，框架自动先向对端回发 `code: 2`，待异步完成后再回发 `code: 1` 或 `code: 3`。
-- **Rust（`TRSSo/philia-rs`）**：所有处理器均为异步 Future，默认完成后直接回发终态帧；对耗时可能接近或超过 `send` 的方法，可在 `HandleMap` 上配置 `with_async_threshold(duration)`（超时未完成自动补发 `code: 2`）或 `set_always_ack(true)`（始终先发 `code: 2`）。
+- **Rust（`TRSSo/philia-rs`）**：`HandleMap` 默认启用 `200ms` 异步确认阈值（`DEFAULT_ASYNC_THRESHOLD = 200ms`），耗时在阈值内直接回发终态帧，超过阈值自动先补发 `code: 2`；也可调用 `with_async_threshold(duration)` 调整阈值，或通过 `set_always_ack(true)` / `philia.opts.emit_async_ack: true` 设为始终立即发送 `code: 2`。
   :::
 
 ### 同一连接内重试
@@ -183,8 +183,7 @@ HTTP 使用独立的 [请求标识符与轮询机制](./comm/http.md#同一-id-�
 
 心跳包用于检测长连接是否存活，默认周期为 5 分钟（`idle`），请求内置 `heartbeat` 方法，该方法无业务返回值（响应省略 `data`）：
 
-- TypeScript 实现在 Socket 空闲超时事件及 WebSocket 连接建立后的定时循环中主动发起 `heartbeat` 请求。
-- Rust 实现内置注册了 `heartbeat` 处理器以响应对端心跳探测。
+- TypeScript 与 Rust 实现均会在连接空闲周期（`timeout.idle`，默认 5 分钟）主动发起 `heartbeat` 保活请求，并通过内置注册的 `heartbeat` 处理器自动应答对端探测。
 
 ## 📝 获取可用方法
 

@@ -14,9 +14,9 @@ category:
 
 支持两种 WebSocket 对接方式（在 `config.yml` 的 `server.type` 中配置）：
 
-- **反向 WebSocket（`ws-reverse`）**：Philia 监听指定整数端口（`1`–`65535`，`server.path` 必须为数字端口号），等待上游 OneBot v11 协议端主动连接。上游协议端在握手请求头中**必须携带 `X-Self-Id`**（缺失或同一 `X-Self-Id` 已在线时连接会被拒绝断开）。
-- **正向 WebSocket（`ws`）**：Philia 作为客户端主动连接上游协议端的 `ws://` 或 `wss://` 字符串地址。
-- **Bearer 鉴权（库接口层）**：在代码中直接构造 `philia-onebot` 的 `OneBotImplServer::bind(addr, access_token)` 或 `OneBotImplWsClient::connect(url, access_token)`（或 TypeScript 向 `Impl.Client` / `Impl.Server` 传入 `ws` 选项）时，可开启 `Authorization: Bearer <access_token>`（及 `?access_token=` 查询参数）鉴权。
+- **反向 WebSocket（`ws-reverse`）**：Philia 监听指定端口（`server.path` 支持 `1`–`65535` 整数端口号，或 `"127.0.0.1:2536"` / `"tcp://0.0.0.0:2536"` 等 `host:port` 字符串），等待上游 OneBot v11 协议端主动连接。上游协议端在握手请求头中**必须携带 `X-Self-Id`**（缺失或同一 `X-Self-Id` 已在线时连接会被拒绝断开）。
+- **正向 WebSocket（`ws`）**：Philia 作为客户端主动连接上游协议端的 `ws://` 或 `wss://` 字符串地址（OneBot v11 应用端在正向 `ws` 模式下亦自动携带 `X-Self-Id` 与 `X-Client-Role: Universal` 握手头）。
+- **Bearer 鉴权（`config.yml` 与库接口一致）**：TypeScript 与 Rust 均支持在 `config.yml` 顶层 `access_token` 或 `server.access_token` 中配置访问令牌；`ws` 模式自动发送 `Authorization: Bearer <access_token>` 请求头，`ws-reverse` 模式自动校验请求头 `Authorization: Bearer`（兼容 `Token` 前缀）或 URL 查询参数 `?access_token=`，未通过时拒绝升级并返回 `401`。
 
 ## 消息段与 CQ 码转换
 

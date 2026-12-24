@@ -28,18 +28,20 @@ category:
   ```sh
   node . run Project/Impl/NapCat
   ```
-- **Rust CLI 直接启动 / 配置自检**：
+- **Rust TUI / 后台守护 / 前台启动与配置自检**：
   ```sh
+  philia-rs tui
   philia-rs check Project/Impl/NapCat/config.yml
-  philia-rs run Project/Impl/NapCat
+  philia-rs start Project/Impl/NapCat
+  philia-rs stop Project/Impl/NapCat
   philia-rs run Project/Impl/NapCat --dry-run
 
-  # 启动基于 philia-rs-app-template 编译的独立插件应用（支持 RUST_LOG 控制日志等级）
-  RUST_LOG=info ./philia-rs-app-template run Project/App/Template
+  # 直接启动基于 philia-rs-app-template 编译的独立插件应用（支持 PHILIA_LOG / RUST_LOG 控制日志等级）
+  PHILIA_LOG=info ./philia-rs-app-template run Project/App/Template
   ```
 
 ::: tip 跨语言启动顺序提示
-TypeScript 的 `Client` 角色启动时若对端尚未监听，会在后台自动退避重连；而 Rust 运行时（`philia-rs` 与 `philia-rs-app-template`）的 `Client` 角色在启动阶段会立即校验对端连接，若对端未启动则会回滚退出。因此使用 Rust `Client` 时，请**先启动 `role: Server` 一端**。
+TypeScript 的 `Client` 角色启动时若对端尚未监听，会在后台自动退避重连；Rust 运行时（`philia-rs` 与 `philia-rs-app-template`）的 `Client` 角色在首次启动阶段会校验初始握手（连接建立后运行期断线会自动后台重连并重新订阅事件）。因此首次启动 Rust `Client` 时，请**先启动 `role: Server` 一端**。
 :::
 
 ## 启动回滚机制

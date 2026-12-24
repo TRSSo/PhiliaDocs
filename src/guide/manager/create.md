@@ -22,19 +22,19 @@ category:
 ::: important
 
 - 为确保实现端与应用端正常对接，若实现端 `philia.role` 配置为 `Server`，则应用端应配置为 `Client`，反之亦然。
-- 若实现端与应用端分别使用 TypeScript 与 Rust 跨语言运行，在 Linux 与 Windows 平台请选择 **`WebSocket`** 或 `Socket` 的 **`tcp://127.0.0.1:<端口>`** 地址（详见 [跨语言互通与兼容性](../../dev/interop.md)）。
+- TypeScript 与 Rust 在 Linux、Windows、macOS 全平台均支持直接通过本地 `Socket`（包括工作区简写 `Impl/<名称>`、`unix://`、`file://`）、`tcp://` 或 `WebSocket` 跨语言互通（详见 [跨语言互通与兼容性](../../dev/interop.md)）。
   :::
 
 ## `philia` RPC 配置说明
 
 | 字段      | 类型                                          | 说明                                                                                                                                                                                                                                                                 |
 | --------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`    | string                                        | 通信端名称（建议保持默认值 `"Philia"`，以便 TUI 自动发现本地 `Socket` `Server` 项目并拼接默认套接字名）                                                                                                                                                              |
+| `name`    | string                                        | 通信端名称（默认 `"Philia"`，支持自定义名称；两端 TUI 均可自动发现本地 `Socket` `Server` 项目并读取其自定义 `path`）                                                                                                                                                 |
 | `type`    | `Socket` \| `WebSocket`（Rust 另支持 `Http`） | RPC 传输协议类型；TypeScript 仅支持 `Socket` 与 `WebSocket`（单向 HTTP 通过下方 `http` 字段附加开启），Rust 另支持独立 `type: Http`                                                                                                                                  |
 | `role`    | `Server` \| `Client`                          | 通信角色                                                                                                                                                                                                                                                             |
 | `path`    | string \| number \| string[]                  | `Socket` `Server`：本地路径或 `tcp://host:port`（留空默认项目目录下的 `Philia`）；`WebSocket` `Server`：`1`–`65535` 整数端口号；所有 `Client`：非空地址字符串数组（TS `Socket` `Client` 裸名称如 `"Impl/NapCat"` 自动指向对应项目，自定义文件路径加 `file://` 前缀） |
 | `opts?`   | object                                        | 可选连接参数（如 `meta`、`timeout`、`compress`、`limit`）                                                                                                                                                                                                            |
-| `http?`   | `{ host?, port }`                             | 可选：附加启动单向 HTTP RPC 监听服务（无内置鉴权，仅限内网或受保护网关后使用）                                                                                                                                                                                       |
+| `http?`   | `{ host?, port, path?, access_token? }`       | 可选：附加启动单向 HTTP RPC 监听服务（支持 `path` 路由前缀与 `access_token` Bearer / 查询参数鉴权）                                                                                                                                                                  |
 | `logger?` | `{ level?, max_lines? }`                      | 通信层日志级别（`ALL` / `TRACE` / `DEBUG` / `INFO` / `WARN` / `ERROR` / `FATAL` / `MARK` / `OFF`）                                                                                                                                                                   |
 
 ## 常见 `config.yml` 示例
@@ -49,7 +49,8 @@ id: 01JSRMV07VY3B4H227FYWEMKM9
 name: OneBotv11
 server:
   type: ws-reverse # 可选 ws（正向连接协议端，path 填 ws:// URL）或 ws-reverse（反向监听端口，上游需带 X-Self-Id 请求头）
-  path: 2536 # ws-reverse 必须为 1-65535 整数端口；ws 为非空字符串地址如 ws://localhost:2536
+  path: 2536 # ws-reverse 支持 1-65535 整数端口或 host:port 字符串；ws 为 ws://localhost:2536 等 URL
+  access_token: "" # 可选：Bearer 鉴权令牌（亦支持写在顶层 access_token）
 philia:
   name: Philia
   type: Socket
@@ -67,8 +68,8 @@ manager:
 # Project/Impl/Milky/config.yml
 id: 01JSRN5WPSWXW7P6EHP8Q65FGB
 name: Milky
-server: http://127.0.0.1:3000 # Milky 服务端根 URL 字符串（自动对接 /api/<action> 与 /event WebSocket）
-access_token: "" # 可选：philia-rs 读取顶层 access_token 发送 Bearer 鉴权头
+server: http://127.0.0.1:3000 # Milky 服务端根 URL 字符串（或 { url, access_token } 对象）
+access_token: "" # 可选：TS 与 philia-rs 均支持在顶层或 server.access_token 配置 Bearer 鉴权令牌
 philia:
   name: Philia
   type: Socket
@@ -90,7 +91,7 @@ philia:
   type: Socket
   role: Client
   path:
-    - Impl/NapCat # TS TUI 选择已有项目的简写；若填相对/绝对文件路径请写 file://../../Impl/NapCat/Philia，跨 TS/RS 请用 tcp://127.0.0.1:9400 或 WebSocket
+    - Impl/NapCat # 工作区已有项目简写（TS 与 Rust 双端通用；亦支持相对路径 ../../Impl/NapCat/Philia、file://、unix://、tcp:// 或 WebSocket）
 ```
 
 @tab OneBotv11 应用端

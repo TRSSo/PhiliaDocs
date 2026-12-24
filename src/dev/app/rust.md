@@ -30,12 +30,12 @@ RUST_LOG=info cargo run -r -- run Project/App/Template
 
 模板 CLI 子命令与参数说明：
 
-| 命令                                                                                                                                 | 说明                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `philia-rs-app-template init [dir] [--name <名>] [--rpc-type socket\|websocket] [--role client\|server] [--target <地址>] [--force]` | 在指定目录生成带新 ULID 的 `config.yml`（`client` 支持英文逗号分隔多个目标地址）                                                     |
-| `philia-rs-app-template check [file\|dir]`                                                                                           | 校验 `config.yml` 字段与通信地址格式合法性                                                                                           |
-| `philia-rs-app-template run [dir\|file] [--dry-run]`                                                                                 | 启动双向 RPC 插件应用（`Client` 与 `Server` 角色均支持自动拉取 `getSelfInfo` 并注册 `receiveEvent`）；`--dry-run` 自检后立即优雅停止 |
-| `philia-rs-app-template plugins`                                                                                                     | 按优先级升序打印当前已注册的所有内置插件                                                                                             |
+| 命令                                                                                                                                                                                          | 说明                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `philia-rs-app-template [-c <config>] init [dir] [--name <名>] [--rpc-type socket\|websocket\|http] [--role client\|server] [--target <地址>] [--prefix <前缀>] [--split <分隔符>] [--force]` | 在指定目录生成带新 ULID 的 `config.yml`（`client` 支持英文逗号分隔多个目标地址）                                                                         |
+| `philia-rs-app-template [-c <config>] check [file\|dir]`                                                                                                                                      | 校验 `config.yml` 字段与通信地址格式合法性（全局 `-c/--config` 或环境变量 `PHILIA_CONFIG` 可显式覆盖配置路径）                                           |
+| `philia-rs-app-template [-c <config>] run [dir\|file] [--dry-run]`                                                                                                                            | 启动双向 RPC 插件应用（支持断线后台自动重连与重订阅；独立运行时自动暴露 `<dir>/Manager` 管理套接字，托管模式下自动让出）；`--dry-run` 自检后立即优雅停止 |
+| `philia-rs-app-template plugins`                                                                                                                                                              | 按优先级升序打印当前已注册的所有内置插件                                                                                                                 |
 
 模板仓库结构与内置模块如下：
 
@@ -43,7 +43,7 @@ RUST_LOG=info cargo run -r -- run Project/App/Template
 philia-rs-app-template
 ├── src/
 │   ├── lib.rs                 # 库导出入口（AppProjectConfig、Project、register_plugins、resolve_rpc_path）
-│   ├── main.rs                # 独立 CLI 入口（run / check / init / plugins，读取 RUST_LOG）
+│   ├── main.rs                # 独立 CLI 入口（run / check / init / plugins，读取 PHILIA_LOG / RUST_LOG 与 PHILIA_CONFIG）
 │   ├── app.rs                 # 应用端项目配置与双向 RPC 运行时（支持 Socket / WebSocket 的 Client 与 Server 角色，及 Http 单向 Client）
 │   └── app/                   # 内置示例插件模块（与 TypeScript 模板一一对应）
 │       ├── middleware.rs      # 消息中间件：高优先级（-100）空消息过滤、耗时统计与短路拦截
@@ -56,7 +56,7 @@ philia-rs-app-template
 ```
 
 ::: tip 与 TypeScript 宿主工作区及 TUI 混布
-如需将编译好的 Rust 插件应用放入 `<Philia>/plugin/<名称>` 目录并通过 `node . tui` 与 TypeScript 项目统一创建、启停及采集日志，请参阅 [Rust 项目与 TUI 协同管理](../../guide/manager/rust-tui.md) 与 [跨语言互通与兼容性](../interop.md)。
+直接将 Rust 插件工程放入工作区的 `plugin/<名称>` 或 `plugins/<名称>` 目录（或通过 `node . tui` → `📦 插件管理` / `philia-rs plugin new` 一键初始化），即可在 `node . tui` 与 `philia-rs tui` 中统一创建、编译、启停及采集日志，详见 [Rust 项目与 TUI 协同管理](../../guide/manager/rust-tui.md) 与 [跨语言互通与兼容性](../interop.md)。
 :::
 
 ## 依赖引入

@@ -20,7 +20,7 @@ WebSocket 协议适用于跨主机穿透、反向代理转发、跨 TypeScript/R
   1. **独立端口监听**：直接传入监听端口号（如 `9400`）或监听配置，自动创建底层 HTTP + WebSocket 服务（默认监听所有网卡）。
   2. **复用已有 HTTP Server / `WebSocketServer`**：在已有的 HTTP 服务上挂载 WebSocket 处理，保留原有的普通 HTTP 请求监听器不受影响。
   3. **无服务器手动升级模式（`noServer`）**：在外部网关或自定义路由完成鉴权后，手动将 `upgrade` 请求转交给 Philia WebSocket 服务端完成握手。
-- **Rust（`TRSSo/philia-rs`）**：`WsServer::listen(addr)` 基于 `tokio::net::TcpListener` + `tokio-tungstenite` 独立监听指定地址；通过 `PhiliaRpcHost` 读取 `config.yml` 中的纯数字端口号时默认绑定本机环回地址 `127.0.0.1:<port>`（自定义代码调用 `WsServer::listen("0.0.0.0:9400")` 可绑定全网卡）。
+- **Rust（`TRSSo/philia-rs`）**：`WsServer::listen(addr)` 基于 `tokio::net::TcpListener` + `tokio-tungstenite` 独立监听指定地址；在 `config.yml` 的 `philia.path` 中填写纯数字端口号时默认绑定本机环回地址 `127.0.0.1:<port>`，填写 `"0.0.0.0:9400"` 等 `host:port` 字符串时可绑定全网卡或指定网卡。
 
 ## 连接关闭与自动重连
 

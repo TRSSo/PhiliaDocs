@@ -7,36 +7,35 @@ category:
   - 通信协议
 ---
 
-使用 Socket 协议作为默认高性能通信协议，支持本地进程间通信（IPC）与远程 TCP 直连。
+使用 Socket 协议作为默认高性能通信协议，支持跨语言一致的本地进程间通信（IPC）与远程 TCP 直连。
 
 ## 通信路径定义
 
-客户端或服务端提供本地 `项目路径/应用协议` 或 `tcp://` 地址：
+客户端或服务端可提供本地 `项目路径/应用协议`、`file://` URI、`unix://` URI 或 `tcp://` 地址，官方 TypeScript（`TRSSo/Philia`）与 Rust（`TRSSo/philia-rs`）在全平台遵循完全一致的端点解析规则：
 
 - **Linux 本地套接字**：
-  - **TypeScript（`TRSSo/Philia`）** 使用抽象命名空间 Unix Domain Socket（`\0项目绝对路径`）：
+  - **默认（抽象命名空间 UDS）**：两端默认均将本地路径解析为抽象命名空间 Unix Domain Socket（`\0项目绝对路径`，进程退出后内核自动释放，无残留套接字文件）：
     ```text
-    ␀/home/user/project/philia
+    ␀/home/user/project/Philia
     ```
-  - **Rust（`TRSSo/philia-rs`）** 使用文件系统路径 Unix Domain Socket（`/home/user/project/philia`，绑定前及关闭时自动清理套接字文件）。
+  - **显式文件系统 UDS（`unix://`）**：当需要挂载至容器卷或通过文件系统权限控制访问时，两端均支持 `unix://<路径>`（如 `unix:///run/philia/impl.sock`），监听前自动创建父目录并安全清理残留的 `S_IFSOCK` 套接字文件。
 
-- **Windows 本地通信**：
-  - **TypeScript（`TRSSo/Philia`）** 使用命名管道（Named Pipe）：
+- **Windows 本地通信（命名管道 Named Pipe）**：
+  - 两端均将普通路径或 `file:///C:/...` URI 解析为 `\\?\pipe\<规范化绝对路径>`，并原样保留显式传入的 `\\?\pipe\...` 或 `\\.\pipe\...` 管道名：
     ```text
-    \\?\pipe\D:\project\philia
+    \\?\pipe\D:\project\Philia
     ```
-  - **Rust（`TRSSo/philia-rs`）** 在 Windows 上不使用本地 UDS/命名管道，跨进程通信统一使用下方 `tcp://` 地址（或 WebSocket）。
 
-- **macOS 及其他类 Unix 系统（文件系统 UDS）**：保持原始文件路径（需注意类 Unix 系统 `SUN_LEN` 路径长度上限，如 macOS 为 104 字节；`philia-rs` 监听前会自动清理残留的同名旧套接字文件，Node.js 端若异常崩溃残留套接字文件需先清理后再监听）：
+- **macOS 及其他类 Unix 系统（文件系统 UDS）**：
+  - 两端均使用规范化后的文件系统路径，在 `listen` 前自动创建父目录并仅对残留的套接字文件（`S_IFSOCK`）执行安全清理，在 `close` 时自动移除套接字文件（注：类 Unix 文件系统 UDS 受 `SUN_LEN` 路径长度限制，如 macOS 约 104 字节；若工作区路径过深可指定短路径如 `unix:///tmp/philia.sock` 或改用 `tcp://`）：
+    ```text
+    /Users/user/project/Philia
+    ```
 
-```text
-/home/user/project/philia
-```
+- **TCP 连接（跨主机及全平台通用）**：通过 `tcp://host:port` 打开 TCP 连接，同时支持 IPv4、带方括号的 IPv6 地址及省略主机的通配地址（如 `tcp://127.0.0.1:9400`、`tcp://[::1]:9400`、`tcp://:9400`），端口号范围为 `0`–`65535`（服务端设为 `0` 时由操作系统动态分配空闲端口；主机为空时服务端绑定全网卡，客户端连接 `127.0.0.1`）。
 
-- **TCP 连接（跨主机及跨语言通用）**：通过 `tcp://host:port` 打开 TCP 连接，同时支持 IPv4、带方括号的 IPv6 地址及省略主机的通配地址（如 `tcp://127.0.0.1:9400`、`tcp://[::1]:9400`、`tcp://:9400`），端口号范围为 `0`–`65535`（服务端设为 `0` 时由操作系统动态分配空闲端口；主机为空时服务端绑定全网卡，客户端连接 `127.0.0.1`）。
-
-::: important 跨 TypeScript / Rust 本地连接提示
-在 **Linux** 与 **Windows** 平台上，TypeScript 与 Rust 对非 `tcp://` 本地路径使用的底层内核命名空间不同。跨语言连接请统一配置 `tcp://127.0.0.1:<端口>`（或使用 [WebSocket 协议](./websocket.md)），详见 [跨语言互通与兼容性](../interop.md#本地-socket-跨语言路径差异)。
+::: tip 跨 TypeScript / Rust 本地直连支持
+TypeScript 与 Rust 实现在 **Linux**（`\0` 抽象套接字及 `unix://`）、**Windows**（`\\?\pipe\` 命名管道）与 **macOS**（文件系统 UDS）上均已完全对齐，可直接共用本地路径（含 `Impl/<项目名>` 工作区简写、`./` / `../` 相对路径与 `file://` URI）跨语言直连通信；跨主机或容器隔离场景可使用 `tcp://` 或 [WebSocket 协议](./websocket.md)。
 :::
 
 ## 编码长度与 4GB 分片
