@@ -14,7 +14,7 @@ category:
 
 ## 快速开始与官方模板
 
-可通过官方模板仓库 [`TRSSo/Philia-App-Template`](https://github.com/TRSSo/Philia-App-Template) 在 `<Philia>/plugin/` 工作区目录（注意为单数 `plugin/`）下初始化插件工程：
+可通过官方模板仓库 [`TRSSo/Philia-App-Template`](https://github.com/TRSSo/Philia-App-Template) 在 `<Philia>/plugin/` 工作区目录（`pnpm-workspace.yaml` 默认关联 `plugin/*`，运行时同时扫描 `plugin/` 与 `plugins/`，也可通过 `node . tui` → `📦 插件管理` 一键克隆或新建脚手架）下初始化插件工程：
 
 ```sh
 git clone https://github.com/TRSSo/Philia-App-Template plugin/template
@@ -70,11 +70,11 @@ philia:
   type: Socket
   role: Client
   path:
-    - Impl/NapCat # TS TUI 选择已有项目的简写；相对文件路径请写 file://../../Impl/NapCat/Philia，连接 Rust 实现端请用 tcp://127.0.0.1:9400 或 WebSocket
+    - Impl/NapCat # 工作区已有项目简写（TS 与 Rust 双端通用；亦支持相对路径 ../../Impl/NapCat/Philia、file://、unix://、tcp:// 或 WebSocket）
 ```
 
-::: important 连接 Rust 实现端时的回复格式
-`ctx.reply(data)` 会直接将 `data` 透传给 `api.sendMsg`。TypeScript 实现端支持裸字符串简写（如 `ctx.reply("你好")`），但若应用端对接的是 **Rust 实现端（`philia-rs`）**，`sendMsg.data` 严格要求消息段数组格式，此时请传入 `ctx.reply([{ type: "text", data: "你好" }])`（详见 [跨语言互通与兼容性](../interop.md#应用协议字段可选性与兼容性注意点)）。
+::: tip 跨语言回复格式说明
+`ctx.reply(data)` 会将 `data` 透传给 `api.sendMsg`。TypeScript 与 Rust（`philia-rs`）实现端均支持纯文本字符串简写（如 `ctx.reply("你好")`）、单个消息段对象以及标准消息段数组 `[{ type: "text", data: "你好" }]`（详见 [跨语言互通与兼容性](../interop.md#应用协议字段兼容性与自动规范化)）。
 :::
 
 ## 模板内置示例插件一览

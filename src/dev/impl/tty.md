@@ -40,8 +40,8 @@ TTY 启动后默认在工作目录（默认 `Project/TTY`）下维护以下目�
 
 支持私聊与群聊消息收发模拟、历史消息回溯（`getChatHistory` / `getMsg`）及撤回（`delMsg`）。
 
-::: warning 跨语言调试注意
-TypeScript 的 `node . tty` 在构造终端输入消息时使用 `Date.now() / 1e3`（浮点秒时间戳），而 Rust `PhiliaEvent.time` 严格要求 `i64` 整数秒；联调 Rust 应用端时，推荐使用 `philia-rs tty` 或基于 `philia_protocol::TtyImpl` 的测试宿主。
+::: tip 跨语言联调支持
+`node . tty` 与 `philia-rs tty` 均可直接用于跨语言调试：Rust `PhiliaEvent` 会自动将浮点秒时间戳向下取整规范化为 `i64` 整数秒，本地 Socket（Linux `\0` 抽象套接字、`unix://`、Windows 命名管道、macOS UDS）、`tcp://` 与 `WebSocket` 均可无缝连接。
 :::
 
 ## 媒体文件落盘转换

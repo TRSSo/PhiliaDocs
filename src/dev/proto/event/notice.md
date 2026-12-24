@@ -382,12 +382,12 @@ category:
 - 私聊场景：`user_message_reaction_add` \| `user_message_reaction_del`（继承自[用户事件基类](README.md#用户事件基类)）
 - 群聊场景：`group_message_reaction_add` \| `group_message_reaction_del`（继承自[群事件基类](README.md#群事件基类)）
 
-| 参数名     | 类型                           | 描述                                                                   |
-| ---------- | ------------------------------ | ---------------------------------------------------------------------- |
-| type       | `notice`                       | 事件类型                                                               |
-| scene      | 见上方 4 种表情回应场景        | 事件场景                                                               |
-| message_id | string                         | 目标消息 ID                                                            |
-| data       | `{ type: "face", id: string }` | 表情回应数据（注：Rust `PhiliaEvent` 中该字段序列化名称为 `reaction`） |
+| 参数名     | 类型                           | 描述                                                                                         |
+| ---------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| type       | `notice`                       | 事件类型                                                                                     |
+| scene      | 见上方 4 种表情回应场景        | 事件场景                                                                                     |
+| message_id | string                         | 目标消息 ID                                                                                  |
+| data       | `{ type: "face", id: string }` | 表情回应数据（TypeScript 与 Rust 均按规范序列化为 `data`，同时反序列化兼容 `reaction` 别名） |
 
 @tab 示例
 

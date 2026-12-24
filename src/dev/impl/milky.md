@@ -12,12 +12,10 @@ category:
 
 ## 传输与鉴权机制
 
-- **配置格式（`server` 字段）**：在 `config.yml` 中，`server` 直接填写 Milky 服务端根 URL 字符串（如 `server: http://127.0.0.1:3000`，而非嵌套对象），运行时自动规范化路径末尾斜杠。
+- **配置格式（`server` 字段）**：在 `config.yml` 中，`server` 既支持直接填写 Milky 服务端根 URL 字符串（如 `server: http://127.0.0.1:3000`），也支持填写 `{ url, access_token }` 对象，运行时自动规范化路径末尾斜杠。
 - **HTTP API 调用**：所有动作请求通过 `POST <base_url>/api/<action>` 发送 JSON 负载，校验 HTTP 状态码及业务返回 `{ status: "ok", retcode: 0, data }`。
 - **WebSocket 事件流**：连接 `<base_url>/event` 持续接收实时事件（自动将 `http://` / `https://` 映射为 `ws://` / `wss://`），断线后自动退避重连。
-- **鉴权传递**：
-  - **Rust（`philia-rs`）**：支持在 `config.yml` 顶层配置可选的 `access_token`，HTTP 请求与 `/event` WebSocket 握手均自动附带 `Authorization: Bearer <access_token>` 请求头。
-  - **TypeScript（`Philia`）**：通过代码构造 `Milky.Impl` 传入 `access_token` 时，HTTP 请求附带 `Authorization: Bearer <access_token>`，WebSocket 连接通过 `?access_token=` 查询参数传递。
+- **鉴权传递（TypeScript 与 Rust 一致）**：支持在 `config.yml` 顶层配置 `access_token` 或在 `server.access_token` 中配置令牌；HTTP API 请求与 `/event` WebSocket 升级握手均自动附带 `Authorization: Bearer <access_token>` 请求头（TypeScript 在 `/event` 连接上亦同时附带 `?access_token=` 查询参数以兼容不同协议端）。
 
 ## 复合标识符编码
 

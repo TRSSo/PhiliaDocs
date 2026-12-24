@@ -59,17 +59,17 @@ cargo test -r --workspace
 
 ## CLI 命令与环境变量参考
 
-::: info 二进制文件名说明
-Cargo 编译产物与 GitHub Release 的可执行文件名均为 **`philia-rs`**（执行 `philia-rs --help` 时，Clap 帮助文本中的 Usage 命令标识显示为 `philia`；若手动将其重命名或软链接为 `philia` 亦可等效调用）。
-:::
+| 命令                                                            | 说明                                                                                                                      |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `philia-rs tui [--root <dir>]`                                  | 启动交互式 TUI 项目与插件管理器（支持创建/启停/日志查看及 Rust 插件工程管理）                                             |
+| `philia-rs run [dir] [--dry-run] [--root <dir>]`                | 在前台运行内置协议（`Milky` / `OneBotv11`）或工作区插件项目，并自动绑定 `<dir>/Manager` 管理套接字                        |
+| `philia-rs start [dir] [--root <dir>]`                          | 以独立后台守护进程启动项目，并等待 `<dir>/Manager` Socket RPC 就绪                                                        |
+| `philia-rs stop [dir]`                                          | 通过 `<dir>/Manager` Socket RPC 通知运行中的后台项目优雅停止                                                              |
+| `philia-rs plugin <list\|new\|build\|remove>`                   | 扫描、脚手架新建（`--role app\|impl`）、编译（支持 `<name\|all> [--debug]`）或移除 `plugin/` 与 `plugins/` 下的工作区插件 |
+| `philia-rs list [root]`                                         | 扫描列出工作区下已创建的 `Project/{Impl,App}/*` 实例及已发现的 Rust / TypeScript 插件                                     |
+| `philia-rs check <file\|dir> [--kind impl\|app] [--root <dir>]` | 校验项目 `config.yml` 配置合法性（未指定 `--kind` 时自动按父目录 `Impl`/`App` 或已发现插件角色推断）                      |
+| `philia-rs tty [--dir Project/TTY] [--once <message>]`          | 启动交互式终端调试实现端（输入 `exit` 或 `quit` 退出）；指定 `--once` 时发送单条测试消息后立即退出                        |
+| `philia-rs --help`                                              | 查看完整命令行参数说明                                                                                                    |
 
-| 命令                                                   | 说明                                                                                                  |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `philia-rs check <config.yml> [--kind impl\|app]`      | 校验项目 `config.yml` 配置合法性（未指定 `--kind` 时自动按父目录 `Impl`/`App` 推断）                  |
-| `philia-rs list [root]`                                | 扫描工作区（默认当前目录或 `./Project`）下已创建的 `Impl` 与 `App` 项目列表                           |
-| `philia-rs run [dir] [--dry-run]`                      | 在前台运行内置的 `Milky`（实现端）或 `OneBotv11`（实现端/应用端）项目；`--dry-run` 执行启停自检后退出 |
-| `philia-rs tty [--dir Project/TTY] [--once <message>]` | 启动交互式终端调试实现端（输入 `exit` 或 `quit` 退出）；指定 `--once` 时发送单条测试消息后立即退出    |
-| `philia-rs --help`                                     | 查看完整命令行参数说明                                                                                |
-
-- **日志环境变量（`RUST_LOG`）**：基于 `philia-util::init_tracing_subscriber` 或 `philia-rs-app-template` 构建的二进制支持通过 `RUST_LOG` 环境变量过滤终端日志（如 `RUST_LOG=debug` 或 `RUST_LOG=philia=trace`，`philia-rs-app-template` 默认级别为 `info`）。
-- **运行自定义 Rust 插件应用**：`philia-rs run` 针对内置标准协议桥接项目（`Milky`、`OneBotv11`）；使用 `philia-plugin` 编写的 Rust 应用端工程（如 `philia-rs-app-template`）会编译为独立二进制并通过 `<二进制名> run Project/App/<项目名>` 启动。
+- **日志环境变量（`PHILIA_LOG` / `RUST_LOG`）**：`philia-rs` 与 `philia-rs-app-template` 优先读取 `PHILIA_LOG`，未设置时读取 `RUST_LOG`（默认级别为 `info`，例如 `PHILIA_LOG=debug` 或 `RUST_LOG=philia=trace`）。
+- **运行工作区 Rust 插件**：既可通过 `philia-rs tui`、`philia-rs run Project/App/<项目名>`、`philia-rs start Project/App/<项目名>` 或 `node . tui` 托管运行 `plugin/` 与 `plugins/` 下的插件实例，也可直接调用编译后的独立插件二进制 `<二进制名> run Project/App/<项目名>`。

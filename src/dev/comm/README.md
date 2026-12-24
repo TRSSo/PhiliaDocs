@@ -52,7 +52,7 @@ category:
 | Rust（`TRSSo/philia-rs`）    | `MsgPack`、`JSON`                 |
 
 ::: info
-当 TypeScript 端与 Rust 端互联时，协商结果会自动选中双方最高优先级的公共编码 `MsgPack`（按具名字段 Map 序列化）。注意跨 TS/RS 传输文件或头像等二进制内容时，请使用 `base64://<Base64字符串>` 字符串格式而非原始 Node `Buffer`（详见 [跨语言互通与兼容性](../interop.md)）。
+当 TypeScript 端与 Rust 端互联时，协商结果会自动选中双方最高优先级的公共编码 `MsgPack`（按具名字段 Map 序列化）。跨 TS/RS 传输文件或头像等二进制内容时，规范格式为 `base64://<Base64字符串>`（同时两端均内置了原始 `MsgPack` 二进制帧、`Uint8Array` 与 JSON `Buffer` 对象的自动桥接，详见 [跨语言互通与兼容性](../interop.md)）。
 :::
 
 ## 校验格式

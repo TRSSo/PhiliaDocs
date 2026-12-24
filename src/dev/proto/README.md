@@ -15,7 +15,7 @@ category:
 :::
 
 ::: tip
-在 TypeScript（`TRSSo/Philia`）与 Rust（`TRSSo/philia-rs`）跨语言对接时，关于消息段数组简写、群事件成员字段、`base64://` 二进制负载及时间戳整数约束的详细说明，请参阅 [跨语言互通与兼容性](../interop.md#应用协议字段可选性与兼容性注意点)。
+在 TypeScript（`TRSSo/Philia`）与 Rust（`TRSSo/philia-rs`）跨语言对接时，关于消息段简写规范化、群事件成员字段合并、`base64://` 二进制桥接及时间戳处理的详细说明，请参阅 [跨语言互通与兼容性](../interop.md#应用协议字段兼容性与自动规范化)。
 :::
 
 <Catalog />
