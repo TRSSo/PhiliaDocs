@@ -10,131 +10,146 @@ category:
   - 插件
 ---
 
-为简化 TypeScript 应用端业务开发，Philia 内置了完整的应用端插件框架（位于 `src/plugin/`），支持函数式定义与类装饰风格两种写法。
+为简化 TypeScript 应用端业务开发，Philia 内置了完整的应用端插件框架（位于 `src/plugin/`，通过 `"philia/plugin"` 导出），支持函数式链式构建器（`createPlugin`）与面向对象类插件（`Plugin`）两种写法。
 
-## 快速开始
+## 快速开始与官方模板
 
-可通过官方插件模板仓库初始化开发环境：
+可通过官方模板仓库 [`TRSSo/Philia-App-Template`](https://github.com/TRSSo/Philia-App-Template) 在 `<Philia>/plugin/` 工作区下初始化插件工程：
 
 ```sh
-git clone -b dev --single-branch https://github.com/TRSSo/Philia-App-Template plugin/template
-cd plugin/template
+git clone https://github.com/TRSSo/Philia-App-Template plugin/template
 pnpm i
-pnpm build
+pnpm --dir plugin/template run build
+pnpm --dir plugin/template test
+```
+
+模板仓库目录结构如下：
+
+```text
+Philia-App-Template
+├── src/
+│   ├── index.ts               # 包根导出入口（导出 Project 与内置示例插件）
+│   ├── app.ts                 # 应用端项目入口（继承 App.Project，加载 app/ 目录）
+│   └── app/                   # 插件目录（启动时自动扫描顶层编译后的 .js 文件）
+│       ├── middleware.ts      # 消息中间件：高优先级空消息过滤、耗时统计与短路拦截
+│       ├── repeater.ts        # 复读机：单次 Promise 钩子与持续会话钩子
+│       ├── command.ts         # 命令示例：单命令、多别名命令、正则命令与群聊限定命令
+│       ├── class-plugin.ts    # 类插件示例：继承 Plugin 基类与按事件实例化上下文
+│       └── event-notice.ts    # 事件与生命周期：群通知、请求监听、定时任务与启停回调
+└── test/
+    └── template.test.js       # 单元测试与 WebSocket RPC 端到端集成测试
+```
+
+应用端入口 `src/app.ts` 继承 `App.Project` 并指定插件扫描目录，Philia 项目管理器会自动识别 `plugin/<名称>/lib/app.js` 导出的 `Project`：
+
+```ts
+import path from "node:path"
+import { App } from "philia/plugin"
+
+export class Project extends App.Project {
+  constructor(config: App.IConfig) {
+    super(config, path.join(import.meta.dirname, "app"))
+  }
+}
 ```
 
 应用端项目的 `config.yml` 中需包含命令前缀与参数分隔符配置：
 
 ```yaml
+id: 01JSRP00000000000000000001
+name: template
 command:
   prefix: "/"
   split: " "
+philia:
+  name: TemplateApp
+  type: Socket
+  role: Client
+  path:
+    - ../../Impl/NapCat/Philia
 ```
+
+## 模板内置示例插件一览
+
+| 文件              | 插件名称         | 优先级 | 触发方式 / 事件                                                                    | 功能说明                                                                                                                                 |
+| ----------------- | ---------------- | ------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `middleware.ts`   | `消息中间件`     | `-100` | `message` 中间件                                                                   | 过滤空消息段、短路拦截 `/blocked`，并统计下游处理耗时                                                                                    |
+| `repeater.ts`     | `复读机`         | `0`    | `/复读 [内容]`、`/复读模式`                                                        | 无参数时通过 `ctx.hook.promise()` 等待下一条消息（支持发送“取消”中止）；`/复读模式` 通过 `ctx.hook.set()` 持续复读直至发送“退出”或“取消” |
+| `command.ts`      | `命令示例`       | `0`    | `/echo <内容>`、`/ping `、`/status `、`/roll [面数]`、`/群信息`                    | 演示字符串命令、多别名数组命令、正则可选参数命令与 `scene: "group"` 场景限定                                                             |
+| `class-plugin.ts` | `群问候`         | `0`    | 群聊 `/你好 [昵称]`                                                                | 演示继承 `Plugin<Philia.Event.GroupMessage>` 的类风格插件                                                                                |
+| `event-notice.ts` | `事件与生命周期` | `0`    | `group_member_add`、`group_poke`、`user_poke`、`user_add`、`group_add`、`schedule` | 演示入群欢迎、戳一戳回应、好友/加群请求监听、每日定时任务与 `start`/`stop`/`connect`/`close` 回调                                        |
 
 ## 定义插件
 
+插件加载器会导入插件目录下所有顶层 `.js` 模块，并自动注册每个携带 `.plugin` 属性的导出对象，按 `priority` 数值**从小到大**排序执行（数值越小优先级越高，默认为 `0`）。
+
 ### 函数式插件（`createPlugin`）
 
-插件按 `priority` 数值从小到大排序执行（数值越小优先级越高，默认为 `0`）：
+通过 `new createPlugin(name, desc, priority?)` 链式注册命令、中间件、事件、定时任务与生命周期方法：
 
 ```ts
-import { createPlugin } from "philia"
+import { createPlugin } from "philia/plugin"
+import type * as Philia from "philia/protocol/type"
 
-export default createPlugin({
-  name: "example",
-  desc: "示例插件",
-  priority: 100,
-
-  // 1. 命令组：支持单命令字符串、多别名字符串数组、或正则表达式 RegExp
-  command: [
-    {
-      cmd: "echo",
-      async method(ctx, args) {
-        await ctx.reply(`收到参数：${args}`)
-      },
+export const example = new createPlugin("命令与事件示例", "演示函数式插件能力", 0)
+  // 1. 单命令字符串、多别名字符串数组与正则表达式命令
+  .command("echo", async (ctx, args) => {
+    await ctx.reply(args || "用法: /echo <内容>")
+  })
+  .command(["ping", "status"], async (ctx, cmd, args) => {
+    const suffix = args ? `: ${args}` : ""
+    await ctx.reply(`pong (${cmd})${suffix}`)
+  })
+  .command<Philia.Event.GroupMessage>(
+    /^roll(?:\s+(\d+))?$/i,
+    async (ctx, match) => {
+      const sides = Math.min(1000, Math.max(2, Number(match[1]) || 6))
+      await ctx.reply(`掷出了 ${Math.floor(Math.random() * sides) + 1} (1-${sides})`)
     },
-    {
-      cmd: ["ping", "status"],
-      async method(ctx, cmd, args) {
-        await ctx.reply(`命中命令 ${cmd}，附加参数：${args}`)
-      },
-    },
-    {
-      cmd: /^roll\s+(\d+)$/,
-      scene: "group",
-      async method(ctx, match) {
-        const max = Number(match[1]) || 100
-        await ctx.reply(`掷出点数：${Math.floor(Math.random() * max) + 1}`)
-      },
-    },
-  ],
-
-  // 2. 中间件组：调用 next() 放行后续链条，不调用则直接短路拦截
-  middleware: [
-    {
-      type: "message",
-      async method(ctx, next) {
-        ctx.logger.debug("收到消息：", ctx.event.summary)
-        return next()
-      },
-    },
-  ],
-
-  // 3. 事件监听组：监听 message / notice / request 事件
-  event: [
-    {
-      type: "notice",
-      scene: "group_member_add",
-      async method(ctx) {
-        await ctx.reply(`欢迎 ${ctx.event.user.name} 加入本群`)
-      },
-    },
-  ],
-
-  // 4. 定时任务组：基于 node-schedule 规则，插件停止时自动取消所有任务
-  schedule: [
-    {
-      spec: "0 0 * * *",
-      async method(globalCtx) {
-        globalCtx.logger.info(`当前已连接实现端数量：${globalCtx.ctx_map.size}`)
-      },
-    },
-  ],
-
+    { scene: "group" },
+  )
+  // 2. 中间件：调用 next() 放行后续链条，不调用则直接短路拦截
+  .middleware(async (ctx, next) => {
+    const start = Date.now()
+    const handled = await next()
+    ctx.logger.debug(ctx.event.id, `handled=${handled}`, `${Date.now() - start}ms`)
+    return handled
+  })
+  // 3. 事件监听：监听 notice / request / message 事件
+  .event<Philia.Event.GroupMember>({ type: "notice", scene: "group_member_add" }, async ctx => {
+    await ctx.reply(`欢迎 ${ctx.event.user.name} 加入 ${ctx.event.group.name}！`)
+  })
+  // 4. 定时任务：基于 node-schedule 规则，应用端停止时自动取消所有任务
+  .schedule("0 0 0 * * *", ctx => {
+    ctx.logger.info("当前已连接实现端数量:", ctx.ctx_map.size)
+  })
   // 5. 生命周期回调
-  start(globalCtx) {
-    globalCtx.logger.info("插件已加载")
-  },
-  stop(globalCtx) {
-    globalCtx.logger.info("插件已卸载")
-  },
-  connect(baseCtx) {
-    baseCtx.logger.info("机器人已上线：", baseCtx.self.name)
-  },
-  close(baseCtx) {
-    baseCtx.logger.info("机器人连接已断开：", baseCtx.self.name)
-  },
-})
+  .start(ctx => ctx.logger.info("插件已启动"))
+  .stop(ctx => ctx.logger.info("插件正在关闭"))
+  .connect(ctx => ctx.logger.info("机器人已连接:", ctx.self.name))
+  .close(ctx => ctx.logger.info("机器人已断开:", ctx.self.name))
 ```
 
 ### 类风格插件（继承 `Plugin`）
 
-对于需要按事件封装独立实例状态的复杂交互，可继承 `Plugin` 基类（每次触发方法时自动实例化并注入 `this.ctx`）：
+对于需要按事件封装独立实例状态的交互，可继承 `Plugin` 基类并通过静态方法 `this.createPlugin(...)` 声明元数据（每次命中时自动实例化并注入 `this.ctx`、`this.e` 与 `this.logger`）：
 
 ```ts
-import { Plugin, type Event } from "philia"
+import { Plugin } from "philia/plugin"
+import type * as Philia from "philia/protocol/type"
 
-export default class GreetingPlugin extends Plugin<Event.GroupMessage> {
-  static plugin = new GreetingPlugin({
-    name: "greeting-class",
-    desc: "类插件示例",
+export class GreetingPlugin extends Plugin<Philia.Event.GroupMessage> {
+  static plugin = this.createPlugin({
+    name: "群问候",
+    desc: "在群聊中发送 /你好 [昵称] 获得问候。",
     type: "message",
     scene: "group",
-    command: { cmd: "hello", method: "sayHello" },
+    command: { cmd: /^你好(?:\s+(.*))?$/, method: "greet" },
   })
 
-  async sayHello(args: string) {
-    await this.reply(`你好，${this.event.user.card || this.event.user.name}！${args}`)
+  async greet(match: RegExpMatchArray) {
+    const target = match[1]?.trim() || this.e.user.card || this.e.user.name
+    await this.reply(`你好，${target}！欢迎在 ${this.e.group.name} 交流。`)
   }
 }
 ```
@@ -153,11 +168,58 @@ export default class GreetingPlugin extends Plugin<Event.GroupMessage> {
 | `ctx.request(result, reason?, block?)` | 快速审批当前请求事件（非 `request` 事件调用会抛出错误）                                                                                              |
 | `ctx.hook.set(fn, opts?)`              | 注册持续会话钩子，默认匹配相同 `type`、`scene`、`uid`（及群聊 `gid`），回调可通过第二个参数 `cancel()` 主动注销；返回 `false` 时继续向后执行常规插件 |
 | `ctx.hook.once(fn, opts?)`             | 注册一次性会话钩子，命中一次后自动移除                                                                                                               |
-| `ctx.hook.promise(opts?)`              | 返回 `Promise<Context>`，在异步流程中直接 `await` 该用户的下一条消息或指定事件                                                                       |
+| `ctx.hook.promise(opts?)`              | 返回 `Promise<Context>`，在异步流程中直接 `await` 该用户在当前会话的下一条消息或指定事件                                                             |
+
+会话钩子典型用法（来自模板 `src/app/repeater.ts`）：
+
+```ts
+import { createPlugin } from "philia/plugin"
+
+export const repeater = new createPlugin("复读机", "单次与持续复读示例")
+  .command(/^复读(?:\s+([\s\S]*))?$/, async (ctx, match) => {
+    let args = match[1]?.trim() ?? ""
+    if (!args) {
+      await ctx.reply("请发送要复读的内容，发送“取消”可结束。")
+      const next = await ctx.hook.promise()
+      args = next.event.summary.trim()
+      if (args === "取消") {
+        await next.reply("已取消复读。")
+        return
+      }
+      await next.reply(args)
+      return
+    }
+    await ctx.reply(args)
+  })
+  .command(/^复读模式$/, async ctx => {
+    await ctx.reply("已进入复读模式，发送“退出”或“取消”结束。")
+    ctx.hook.set(async (nextCtx, cancel) => {
+      const text = nextCtx.event.summary.trim()
+      if (text === "退出" || text === "取消") {
+        cancel()
+        await nextCtx.reply("已退出复读模式。")
+        return
+      }
+      await nextCtx.reply(text)
+    })
+  })
+```
 
 ## 命令匹配细节
 
 应用端在匹配命令时会将消息事件中所有 `type === "text"` 的文本段拼接成一个字符串并检查是否以 `command.prefix` 开头：
 
-- 单命令（`cmd: string`）与多命令（`cmd: string[]`）匹配前缀加 `cmd + command.split`，并将分隔符之后的剩余文本作为 `args` 传入。
-- 正则命令（`cmd: RegExp`）对去除 `command.prefix` 后的文本执行正则匹配，并将 `RegExpMatchArray` 传入处理函数。
+- **单命令（`cmd: string`）与多命令（`cmd: string[]`）**：匹配去除前缀后的 `${cmd}${command.split}`（当 `command.split` 为 `" "` 时需包含命令后的空格分隔符，例如 `/echo 你好`），并将分隔符之后的剩余文本作为 `args` 传入。
+- **正则命令（`cmd: RegExp`）**：对去除 `command.prefix` 后的文本执行正则匹配，并将 `RegExpMatchArray` 传入处理函数。对于允许无参数直接触发的命令（如 `/复读`、`/roll`、`/群信息`），推荐使用正则表达式命令。
+
+## 构建、测试与自动发布分支
+
+在插件目录（或通过 `pnpm --dir plugin/<名称>`）可执行以下脚本：
+
+- `pnpm lint`：使用宿主 Biome 规则格式化并检查源码。
+- `pnpm compile`：清理 `lib/` 并运行 `tsc` 编译。
+- `pnpm minify`：使用 `@trss/minify` 压缩构建产物。
+- `pnpm build`：依次执行 `lint` → `compile` → `minify`。
+- `pnpm test`：基于 `node:test` 运行插件单元测试与双向 WebSocket RPC 端到端测试。
+
+官方模板内置两套 GitHub Actions 工作流：推送到 `main` 分支后会自动运行测试并将精简运行产物发布至 `lib` 分支，同时使用 TypeDoc 生成 API 文档发布至 `docs` 分支。

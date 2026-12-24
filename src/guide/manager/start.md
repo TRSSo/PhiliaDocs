@@ -30,9 +30,9 @@ category:
   ```
 - **Rust CLI 直接启动 / 配置自检**：
   ```sh
-  philia check Project/Impl/NapCat/config.yml
-  philia run Project/Impl/NapCat
-  philia run Project/Impl/NapCat --dry-run
+  philia-rs check Project/Impl/NapCat/config.yml
+  philia-rs run Project/Impl/NapCat
+  philia-rs run Project/Impl/NapCat --dry-run
   ```
 
 ## 启动回滚机制

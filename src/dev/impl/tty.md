@@ -19,10 +19,10 @@ category:
 - **Rust 交互终端或单次脚本触发**：
   ```sh
   # 进入交互式标准输入循环
-  philia tty --dir Project/TTY
+  philia-rs tty --dir Project/TTY
 
   # 发送单条消息后立即退出（适合自动化脚本与 CI）
-  philia tty --dir Project/TTY --once "/echo hello"
+  philia-rs tty --dir Project/TTY --once "/echo hello"
   ```
 
 ## 默认会话与目录结构
