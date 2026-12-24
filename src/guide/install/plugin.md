@@ -6,7 +6,11 @@ category:
   - 使用指南
 ---
 
-## 插件模板
+Philia 官方同时提供 TypeScript 与 Rust 两套应用端插件模板仓库，内置完全一致的 `config.yml` 配置规范与示例插件集（消息中间件、复读机、命令示例、群问候、事件与生命周期）。
+
+## TypeScript 插件模板（`Philia-App-Template`）
+
+在已安装的 `Philia` 根目录终端执行以下命令，将 [`TRSSo/Philia-App-Template`](https://github.com/TRSSo/Philia-App-Template) 克隆至 `plugin/` 工作区目录：
 
 ::: code-tabs#install
 
@@ -41,10 +45,32 @@ pnpm i -P
 @tab 开发
 
 ```sh
-git clone -b dev --single-branch https://github.com/TRSSo/Philia-App-Template plugin/template
-cd plugin/template
+git clone https://github.com/TRSSo/Philia-App-Template plugin/template
 pnpm i
-pnpm build
+pnpm --dir plugin/template run build
+pnpm --dir plugin/template test
 ```
 
 :::
+
+安装完成后，运行 `node . tui` 选择「创建项目 → 应用端 → `template`」生成配置并启动（或执行 `node . run Project/App/<项目名>` 前台运行）。插件编写方式详见 [TypeScript 应用端插件开发](../../dev/plugin/README.md)。
+
+## Rust 插件模板（`philia-rs-app-template`）
+
+[`TRSSo/philia-rs-app-template`](https://github.com/TRSSo/philia-rs-app-template) 基于 `philia-rs` 构建，可独立编译为原生可执行程序连接任意 TypeScript 或 Rust 实现端，也可作为库（Library Crate）嵌入自有 Rust 工程：
+
+- **下载预编译二进制**：前往 [GitHub Releases](https://github.com/TRSSo/philia-rs-app-template/releases) 下载对应平台的 `philia-rs-app-template-<平台>` 可执行文件（支持 Windows x64、macOS arm64、Linux x64、Linux arm64）。
+- **从源码编译与初始化**：
+
+```sh
+git clone https://github.com/TRSSo/philia-rs-app-template
+cd philia-rs-app-template
+cargo build -r
+
+# 生成带自动 ULID 的默认 config.yml 并启动
+cargo run -r -- init Project/App/Template --rpc-type websocket --role client --target ws://127.0.0.1:9400
+cargo run -r -- check Project/App/Template/config.yml
+cargo run -r -- run Project/App/Template
+```
+
+详细架构与开发说明请参阅 [Rust 应用与插件开发](../../dev/app/rust.md)。

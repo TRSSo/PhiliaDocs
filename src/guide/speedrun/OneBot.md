@@ -71,10 +71,10 @@ node . run Project/App/OB11Adapter
 或使用 Rust 运行时（`TRSSo/philia-rs`）：
 
 ```sh
-philia check Project/Impl/MilkyBot/config.yml
-philia check Project/App/OB11Adapter/config.yml --kind app
-philia run Project/Impl/MilkyBot
-philia run Project/App/OB11Adapter
+philia-rs check Project/Impl/MilkyBot/config.yml
+philia-rs check Project/App/OB11Adapter/config.yml --kind app
+philia-rs run Project/Impl/MilkyBot
+philia-rs run Project/App/OB11Adapter
 ```
 
 ## 场景二：跨主机 OneBot v11 转发（WebSocket RPC）
