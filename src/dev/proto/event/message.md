@@ -10,11 +10,27 @@ category:
 
 ## 消息事件基类
 
+::: tabs
+
+@tab 定义
+
 | 参数名  | 类型                                    | 描述         |
 | ------- | --------------------------------------- | ------------ |
 | type    | `message`                               | 事件类型     |
 | message | [消息段](../struct/message.md#消息段)[] | 消息段数组   |
 | summary | string                                  | 消息可读摘要 |
+
+@tab 示例
+
+```js
+{
+  type: "message",
+  message: [{ type: "text", data: "你好，世界" }],
+  summary: "你好，世界"
+}
+```
+
+:::
 
 ## 用户消息事件
 
