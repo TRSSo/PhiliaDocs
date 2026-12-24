@@ -22,29 +22,42 @@ cargo build -r
 # 查看内置注册插件列表
 cargo run -r -- plugins
 
-# 生成默认 config.yml、校验配置并启动（支持 --dry-run 启停自检）
+# 生成默认 config.yml、校验配置并启动（支持 --dry-run 启停自检与 RUST_LOG 日志过滤）
 cargo run -r -- init Project/App/Template --rpc-type websocket --role client --target ws://127.0.0.1:9400
 cargo run -r -- check Project/App/Template/config.yml
-cargo run -r -- run Project/App/Template
+RUST_LOG=info cargo run -r -- run Project/App/Template
 ```
+
+模板 CLI 子命令与参数说明：
+
+| 命令                                                                                                                                 | 说明                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `philia-rs-app-template init [dir] [--name <名>] [--rpc-type socket\|websocket] [--role client\|server] [--target <地址>] [--force]` | 在指定目录生成带新 ULID 的 `config.yml`（`client` 支持英文逗号分隔多个目标地址）                                                     |
+| `philia-rs-app-template check [file\|dir]`                                                                                           | 校验 `config.yml` 字段与通信地址格式合法性                                                                                           |
+| `philia-rs-app-template run [dir\|file] [--dry-run]`                                                                                 | 启动双向 RPC 插件应用（`Client` 与 `Server` 角色均支持自动拉取 `getSelfInfo` 并注册 `receiveEvent`）；`--dry-run` 自检后立即优雅停止 |
+| `philia-rs-app-template plugins`                                                                                                     | 按优先级升序打印当前已注册的所有内置插件                                                                                             |
 
 模板仓库结构与内置模块如下：
 
 ```text
 philia-rs-app-template
 ├── src/
-│   ├── lib.rs                 # 库导出入口（AppProjectConfig、Project、register_plugins 等）
-│   ├── main.rs                # 独立 CLI 入口（run / check / init / plugins）
-│   ├── app.rs                 # 应用端项目配置与双向 RPC 运行时（支持 Socket / WebSocket 的 Client 与 Server 角色）
+│   ├── lib.rs                 # 库导出入口（AppProjectConfig、Project、register_plugins、resolve_rpc_path）
+│   ├── main.rs                # 独立 CLI 入口（run / check / init / plugins，读取 RUST_LOG）
+│   ├── app.rs                 # 应用端项目配置与双向 RPC 运行时（支持 Socket / WebSocket 的 Client 与 Server 角色，及 Http 单向 Client）
 │   └── app/                   # 内置示例插件模块（与 TypeScript 模板一一对应）
-│       ├── middleware.rs      # 消息中间件：高优先级空消息过滤、耗时统计与短路拦截
-│       ├── repeater.rs        # 复读机：单次 hook_wait 与持续 hook_set 会话钩子
+│       ├── middleware.rs      # 消息中间件：高优先级（-100）空消息过滤、耗时统计与短路拦截
+│       ├── repeater.rs        # 复读机：单次 hook_wait（60s 超时）与持续 hook_set 会话钩子
 │       ├── command.rs         # 命令示例：command_exact、command_multi、command_regex 与群聊限定命令
 │       ├── greeting.rs        # 结构体插件示例：实现 philia_plugin::Plugin 特征（对应 TS 类插件）
 │       └── event_notice.rs    # 事件与生命周期：群通知、请求事件、周期任务与启停/连接回调
 └── tests/
     └── template_tests.rs      # 单元测试及 WebSocket Client / TCP Socket Server 端到端集成测试
 ```
+
+::: tip 与 TypeScript 宿主工作区及 TUI 混布
+如需将编译好的 Rust 插件应用放入 `<Philia>/plugin/<名称>` 目录并通过 `node . tui` 与 TypeScript 项目统一创建、启停及采集日志，请参阅 [Rust 项目与 TUI 协同管理](../../guide/manager/rust-tui.md) 与 [跨语言互通与兼容性](../interop.md)。
+:::
 
 ## 依赖引入
 
@@ -66,7 +79,7 @@ tokio = { version = "1", features = ["full"] }
 
 ## 编写插件：`PluginBuilder` 与 `Plugin` 特征
 
-`philia-plugin` 提供了与 TypeScript 插件系统语义一致的函数式构建器 `PluginBuilder` 以及面向结构体的 `Plugin` 特征，完整支持精确命令、多别名命令、正则命令、优先级中间件、事件监听、周期任务（`schedule_interval`）以及会话钩子（`hook_set` / `hook_once` / `hook_wait`）。
+`philia-plugin` 提供了与 TypeScript 插件系统语义一致的函数式构建器 `PluginBuilder` 以及面向结构体的 `Plugin` 特征，完整支持精确命令（`command_exact`）、多别名命令（`command_multi`）、正则命令（`command_regex`）、优先级中间件（`middleware` 继承插件优先级，`use_middleware` 可单独指定中间件优先级）、事件监听（`on_event`）、周期任务（`schedule_interval`，首次触发在首个周期结束后执行）以及会话钩子（`hook_set` / `hook_once` / `hook_wait`，钩子返回 `Ok(true)` 表示拦截，返回 `Ok(false)` 表示继续向后派发）。
 
 ### 1. 函数式构建器（`PluginBuilder`）
 
@@ -153,12 +166,29 @@ impl Plugin for GreetingPlugin {
   fn configure(&self, builder: PluginBuilder) -> PluginBuilder {
     let greet_re = Regex::new(r"^你好(?:\s+(.*))?$").expect("valid greeting regex");
     builder.command_regex(greet_re, Some("group"), |ctx, caps| async move {
+      let default_name = ctx
+        .event
+        .member
+        .as_ref()
+        .map(|m| m.card.trim())
+        .filter(|c| !c.is_empty())
+        .or_else(|| {
+          ctx
+            .event
+            .user
+            .extra
+            .get("card")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|c| !c.is_empty())
+        })
+        .unwrap_or(ctx.event.user.name.as_str());
       let target = caps
         .get(1)
         .and_then(|v| v.as_deref())
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or(ctx.event.user.name.as_str());
+        .unwrap_or(default_name);
       let group_name = ctx.event.group.as_ref().map(|g| g.name.as_str()).unwrap_or("本群");
       ctx
         .reply(vec![MessageSegment::text(format!("你好，{target}！欢迎在 {group_name} 交流。"))])
@@ -194,5 +224,5 @@ pub async fn run_custom_app() -> philia_util::Result<()> {
 
 ## 直接通过底层 RPC 调用与暴露协议服务
 
-- **作为应用端调用实现端 API**：通过 `philia_connect` 建立 `SocketClient`、`WsClient` 或 `HttpRpcClient`，包装为 `philia_protocol::RpcApiClient` 后即可直接调用 `PhiliaApi` 特征上的全部强类型异步方法（如 `get_version()`、`get_self_info(false)`、`send_msg("group", gid, segments)`）。
+- **作为应用端调用实现端 API**：通过 `philia_connect` 建立 `SocketClient`、`WsClient` 或 `HttpRpcClient`（需要断线自动重连时可调用 `SocketClient::connect_with_reconnect` / `WsClient::connect_with_reconnect`），包装为 `philia_protocol::RpcApiClient` 后即可直接调用 `PhiliaApi` 特征上的全部强类型异步方法（如 `get_version()`、`get_self_info(false)`、`send_msg("group", gid, segments)`）。
 - **作为实现端暴露 `PhiliaApi`**：实现 `PhiliaApi` 特征后，配合 `EventRouter` 与 `philia_project::PhiliaRpcHost::new(rpc_config, api, router)`（或 `build_api_handle_map`），即可一键托管支持 `receiveEvent` / `unreceiveEvent` 的 Socket、WebSocket 及可选 HTTP RPC 服务。

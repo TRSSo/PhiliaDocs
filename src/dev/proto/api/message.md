@@ -14,11 +14,11 @@ category:
 
 @tab 定义
 
-| 参数名 | 类型                              | 描述                |
-| ------ | --------------------------------- | ------------------- |
-| scene  | `user` \| `group`                 | 发送场景            |
-| id     | string                            | 目标用户 ID 或群 ID |
-| data   | [消息](../struct/message.md#消息) | 要发送的消息内容    |
+| 参数名 | 类型                              | 描述                                                                |
+| ------ | --------------------------------- | ------------------------------------------------------------------- |
+| scene  | `user` \| `group`                 | 发送场景                                                            |
+| id     | string                            | 目标用户 ID 或群 ID                                                 |
+| data   | [消息](../struct/message.md#消息) | 要发送的消息内容（对接 Rust 实现端时请传入标准 `MessageSegment[]`） |
 
 返回参数：[发送消息返回](../struct/message.md#发送消息返回)（`RSendMsg`）
 
@@ -69,12 +69,12 @@ category:
   data: [
     {
       user: { id: "20002", name: "Alice" },
-      message: "第一条消息",
+      message: [{ type: "text", data: "第一条消息" }],
       time: 1755404500
     },
     {
       user: { id: "30003", name: "Bob" },
-      message: "第二条消息",
+      message: [{ type: "text", data: "第二条消息" }],
       time: 1755404510
     }
   ]
@@ -200,7 +200,7 @@ category:
 | ------ | ------ | ---------- |
 | id     | string | 文件标识符 |
 
-返回参数：[二进制文件消息](../struct/message.md#二进制文件消息) \| [URL文件消息](../struct/message.md#url文件消息)
+返回参数：[二进制文件消息](../struct/message.md#二进制文件消息) \| [URL文件消息](../struct/message.md#url文件消息)（注：Rust `FileSegment` 返回对象不含外层 `type` 字段，调用方按 `data` 字段区分 `"url"` 或 `"binary"`）
 
 @tab 示例
 

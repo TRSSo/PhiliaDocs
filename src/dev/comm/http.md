@@ -7,11 +7,13 @@ category:
   - 通信协议
 ---
 
-HTTP 用于只需要单向请求 API 的情况，作为附加协议（可独立作为客户端使用，或挂载在服务端 `philia.http` 配置下作为附加接口）。
+HTTP 用于只需要单向请求 API 的情况，可挂载在服务端 `philia.http` 配置下作为附加接口（在 Rust `philia-rs` 中还支持将 `philia.type` 直接设为 `Http` 独立作为客户端或服务端使用）。
 
 ::: important
-HTTP 协议仅可单向请求服务端，请勿调用需反向请求客户端的 API，如：接收事件（`receiveEvent`）。
-:::
+
+- HTTP 协议仅可单向请求服务端，请勿调用需反向请求客户端的 API，如：接收事件（`receiveEvent`）。
+- 官方 TypeScript 与 Rust 实现的 HTTP RPC 服务端均**未内置鉴权中间件**（不校验 `Authorization` 请求头）；默认应仅绑定本机环回地址，如需跨公网暴露请在反向代理层配置鉴权与 TLS。
+  :::
 
 ## 请求格式
 
@@ -20,12 +22,11 @@ HTTP 协议仅可单向请求服务端，请勿调用需反向请求客户端的
 - 不需要请求参数的 API 可用 `GET` 方法，携带参数的 API 使用 `POST` 方法；其他 HTTP 方法返回 `405 Method Not Allowed`。
 - 请求与响应支持的编码格式为：[JSON](https://json.org) 和 [MsgPack](https://msgpack.org)，默认使用 `JSON`。
 - 使用 MsgPack 时需携带请求头：`Content-Type: application/vnd.msgpack`（服务端按大小写不敏感匹配媒体类型，并兼容附带 `; charset=...` 等媒体类型参数）。
-- 若服务端配置了 `access_token`，客户端需在请求头携带 `Authorization: Bearer <access_token>`。
 
 ### 请求 URL 参数
 
 - `id` 请求标识符：可选的非空字符串。用于在同一个服务实例上等待或查询同一次调用；不同调用必须使用不同的 `id`，即使方法名不同。
-- `async` 异步处理：若存在此参数，并且该 API 会返回 [正在执行](../call.md#_2-正在执行)，则提交异步处理并立即响应 `202 Accepted`（无响应体）；若该 API 直接同步返回 [响应](../call.md#_1-响应)，则仍直接响应 `200 OK` 与结果。主要适用于：
+- `async` 异步处理：若存在此参数，并且服务端对该 API 发出 [正在执行](../call.md#_2-正在执行)（`code: 2`）确认，则立即响应 `202 Accepted`（无响应体）；若该 API 直接完成并返回 [响应](../call.md#_1-响应)，则仍直接响应 `200 OK` 与结果（在 TypeScript 中返回 `Promise` 的处理器会自动触发 `202`；在 Rust 中需 `HandleMap` 开启 `set_always_ack(true)` 或超过 `with_async_threshold` 阈值时才会触发 `202`）。主要适用于：
   1. 只需要触发执行，不需要等待返回值。
   2. API 处理耗时较长，为防止中间代理或连接超时断开丢失结果，配合 `id` 参数轮询获取最终结果。
 
@@ -39,15 +40,14 @@ HTTP 协议仅可单向请求服务端，请勿调用需反向请求客户端的
 
 ## 响应状态码
 
-| 状态码 | 含义                                           |
-| ------ | ---------------------------------------------- |
-| `200`  | 正常响应，响应体为编码后的返回值               |
-| `202`  | 已接受异步处理，任务仍在执行中                 |
-| `400`  | 请求体解码、解压或参数格式错误                 |
-| `401`  | `access_token` 鉴权失败                        |
-| `404`  | 请求的 API 方法不存在                          |
-| `405`  | 不支持的 HTTP 请求方法                         |
-| `500`  | API 内部执行抛出错误（响应体包含错误详情对象） |
+| 状态码 | 含义                                                                 |
+| ------ | -------------------------------------------------------------------- |
+| `200`  | 正常响应，响应体为编码后的返回值（无返回值时响应体为空）             |
+| `202`  | 已接受异步处理，任务仍在执行中（响应体为空）                         |
+| `400`  | 请求 URL、解压或请求体解码错误                                       |
+| `404`  | 请求的 API 方法不存在（`NotFoundError`，响应体为空）                 |
+| `405`  | 不支持的 HTTP 请求方法（仅允许 `GET` 与 `POST`）                     |
+| `500`  | API 内部执行或响应编码错误（响应体包含 `{ name, message, error? }`） |
 
 响应编码格式与请求保持一致（请求为 `application/vnd.msgpack` 时响应同样为 MsgPack，否则默认 JSON）。
 
@@ -56,7 +56,7 @@ HTTP 协议仅可单向请求服务端，请勿调用需反向请求客户端的
 POST 请求体压缩需携带请求头：[Content-Encoding](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Content-Encoding)（官方 TypeScript 与 Rust 实现均支持 `zstd` 与 `gzip`）。
 
 ::: important
-协议不强制所有第三方实现支持压缩，客户端可先检查服务端响应头中的 `Accept-Encoding` 确认其支持的压缩算法。
+协议不强制所有第三方实现支持压缩，客户端可先检查服务端响应头中的 `Accept-Encoding`（官方实现固定返回 `zstd, gzip`）确认其支持的压缩算法。
 :::
 
 服务端响应压缩按客户端请求头中的 `Content-Encoding` 与 `Accept-Encoding` 顺序依次匹配服务端支持的压缩算法；命中时压缩响应体并写入响应头 `Content-Encoding`，未命中时保持明文传输。

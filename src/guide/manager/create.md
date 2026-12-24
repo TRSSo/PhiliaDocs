@@ -17,22 +17,25 @@ category:
 实现端与应用端的 `philia` 通信段均可配置为[服务端或客户端](../../dev/design.md#客户端-服务器架构-c-s)：
 
 - **服务端（`Server`）**：监听本地 Socket 路径、TCP 地址或 WebSocket 端口，等待对端连接；同时可按需附加单向 `http` 接口。
-- **客户端（`Client`）**：填写一个或多个服务端地址列表（TUI 输入中支持使用英文逗号 `,` 分隔多个目标地址，保存时自动转为字符串数组），主动连接并自动重连。
+- **客户端（`Client`）**：填写一个或多个服务端地址列表（TUI 输入中支持使用英文逗号 `,` 分隔多个目标地址，保存时自动裁剪空白并转为字符串数组），主动连接对端。
 
 ::: important
-为确保实现端与应用端正常对接，若实现端 `philia.role` 配置为 `Server`，则应用端应配置为 `Client`，反之亦然。
-:::
+
+- 为确保实现端与应用端正常对接，若实现端 `philia.role` 配置为 `Server`，则应用端应配置为 `Client`，反之亦然。
+- 若实现端与应用端分别使用 TypeScript 与 Rust 跨语言运行，在 Linux 与 Windows 平台请选择 **`WebSocket`** 或 `Socket` 的 **`tcp://127.0.0.1:<端口>`** 地址（详见 [跨语言互通与兼容性](../../dev/interop.md)）。
+  :::
 
 ## `philia` RPC 配置说明
 
-| 字段      | 类型                              | 说明                                                                                                                                                 |
-| --------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`    | string                            | 通信端名称                                                                                                                                           |
-| `type`    | `Socket` \| `WebSocket` \| `Http` | RPC 传输协议类型（`Http` 仅支持 `Client` 角色单向调用）                                                                                              |
-| `role`    | `Server` \| `Client`              | 通信角色                                                                                                                                             |
-| `path`    | string \| number \| string[]      | `Socket` 服务端为本地路径或 `tcp://host:port`（留空默认项目路径下的 `Philia`）；`WebSocket` 服务端为监听端口号；所有 `Client` 均为非空地址字符串数组 |
-| `http?`   | `{ port, path?, access_token? }`  | 仅服务端可选：附加启动单向 HTTP RPC 服务                                                                                                             |
-| `logger?` | `{ level?, max_lines? }`          | 通信层日志级别与保留行数                                                                                                                             |
+| 字段      | 类型                                          | 说明                                                                                                                                                                                                                                                                 |
+| --------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`    | string                                        | 通信端名称（建议保持默认值 `"Philia"`，以便 TUI 自动发现本地 `Socket` `Server` 项目并拼接默认套接字名）                                                                                                                                                              |
+| `type`    | `Socket` \| `WebSocket`（Rust 另支持 `Http`） | RPC 传输协议类型；TypeScript 仅支持 `Socket` 与 `WebSocket`（单向 HTTP 通过下方 `http` 字段附加开启），Rust 另支持独立 `type: Http`                                                                                                                                  |
+| `role`    | `Server` \| `Client`                          | 通信角色                                                                                                                                                                                                                                                             |
+| `path`    | string \| number \| string[]                  | `Socket` `Server`：本地路径或 `tcp://host:port`（留空默认项目目录下的 `Philia`）；`WebSocket` `Server`：`1`–`65535` 整数端口号；所有 `Client`：非空地址字符串数组（TS `Socket` `Client` 裸名称如 `"Impl/NapCat"` 自动指向对应项目，自定义文件路径加 `file://` 前缀） |
+| `opts?`   | object                                        | 可选连接参数（如 `meta`、`timeout`、`compress`、`limit`）                                                                                                                                                                                                            |
+| `http?`   | `{ host?, port }`                             | 可选：附加启动单向 HTTP RPC 监听服务（无内置鉴权，仅限内网或受保护网关后使用）                                                                                                                                                                                       |
+| `logger?` | `{ level?, max_lines? }`                      | 通信层日志级别（`ALL` / `TRACE` / `DEBUG` / `INFO` / `WARN` / `ERROR` / `FATAL` / `MARK` / `OFF`）                                                                                                                                                                   |
 
 ## 常见 `config.yml` 示例
 
@@ -45,11 +48,10 @@ category:
 id: 01JSRMV07VY3B4H227FYWEMKM9
 name: OneBotv11
 server:
-  type: ws-reverse # 可选 ws（正向连接协议端）或 ws-reverse（反向监听等待协议端连接）
-  path: 2536 # ws-reverse 为监听端口或 tcp://host:port；ws 为 ws://host:port
-  access_token: "" # 可选鉴权 Token
+  type: ws-reverse # 可选 ws（正向连接协议端，path 填 ws:// URL）或 ws-reverse（反向监听端口，上游需带 X-Self-Id 请求头）
+  path: 2536 # ws-reverse 必须为 1-65535 整数端口；ws 为非空字符串地址如 ws://localhost:2536
 philia:
-  name: OneBotv11-Impl
+  name: Philia
   type: Socket
   role: Server
   path: Philia
@@ -65,11 +67,10 @@ manager:
 # Project/Impl/Milky/config.yml
 id: 01JSRN5WPSWXW7P6EHP8Q65FGB
 name: Milky
-server:
-  url: http://127.0.0.1:3000 # Milky 服务端根地址（自动对接 /api/<action> 与 /event WebSocket）
-  access_token: "" # 可选 Bearer Token
+server: http://127.0.0.1:3000 # Milky 服务端根 URL 字符串（自动对接 /api/<action> 与 /event WebSocket）
+access_token: "" # 可选：philia-rs 读取顶层 access_token 发送 Bearer 鉴权头
 philia:
-  name: Milky-Impl
+  name: Philia
   type: Socket
   role: Server
   path: Philia
@@ -80,16 +81,16 @@ philia:
 ```yaml
 # Project/App/BotApp/config.yml
 id: 01JSRP00000000000000000001
-name: PluginApp
+name: template
 command:
   prefix: "/"
   split: " "
 philia:
-  name: BotApp
+  name: Philia
   type: Socket
   role: Client
   path:
-    - ../../Impl/NapCat/Philia
+    - Impl/NapCat # TS TUI 选择已有项目的简写；若填相对/绝对文件路径请写 file://../../Impl/NapCat/Philia，跨 TS/RS 请用 tcp://127.0.0.1:9400 或 WebSocket
 ```
 
 @tab OneBotv11 应用端
@@ -99,15 +100,14 @@ philia:
 id: 01JSRP00000000000000000002
 name: OneBotv11
 server:
-  type: ws-reverse # 作为 OneBot v11 服务端监听，供下游 OneBot 应用连接（也可设为 ws 主动连接下游）
+  type: ws-reverse # 作为 OneBot v11 服务端监听端口供下游连接（也可设为 ws 主动连接下游反向 WS 地址）
   path: 2537
-  access_token: ""
 philia:
-  name: OB11Bridge
+  name: Philia
   type: Socket
   role: Client
   path:
-    - ../../Impl/Milky/Philia
+    - Impl/Milky
 ```
 
 :::

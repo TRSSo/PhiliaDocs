@@ -15,15 +15,15 @@ category:
 在 `node . tui` 中选择项目并执行「启动」时：
 
 1. 管理器以独立子进程（detached）启动 `bin/run` 加载目标项目。
-2. 子进程首先初始化本地管理套接字（`<项目目录>/Manager`）并执行协议端与 Philia RPC 启动流程。
-3. TUI 轮询等待本地 `Manager` Socket RPC 就绪（最多等待约 15 秒）；确认启动成功后，子进程自动关闭控制台标准输入输出流并转入后台运行，退出 TUI 不会中断已启动的项目。
-4. 若子进程在就绪前异常退出或超时，管理器会自动清理残留进程并在界面展示错误日志。
+2. 子进程首先切换到该项目目录，初始化本地管理套接字（`<项目目录>/Manager`）并并发执行管理端与业务项目的启动流程。
+3. TUI 轮询等待本地 `Manager` Socket RPC 就绪（最多等待约 15 秒）；确认启动成功后，调用 `closeConsole` 关闭子进程控制台标准输入输出流并转入后台运行，退出 TUI 不会中断已启动的项目。
+4. 若子进程在就绪前异常退出或超时，管理器会自动清理残留进程并在界面展示退出码。
 
 ## 前台启动与命令行运行
 
 排查连接或插件问题时，可使用前台模式直接在当前终端输出实时日志（按 `Ctrl+C` 即可优雅停止）：
 
-- **TUI 前台启动**：在项目菜单中选择「前台启动」。
+- **TUI 前台启动**：在项目菜单中选择「前台」。
 - **TypeScript CLI 直接启动**：
   ```sh
   node . run Project/Impl/NapCat
@@ -33,7 +33,14 @@ category:
   philia-rs check Project/Impl/NapCat/config.yml
   philia-rs run Project/Impl/NapCat
   philia-rs run Project/Impl/NapCat --dry-run
+
+  # 启动基于 philia-rs-app-template 编译的独立插件应用（支持 RUST_LOG 控制日志等级）
+  RUST_LOG=info ./philia-rs-app-template run Project/App/Template
   ```
+
+::: tip 跨语言启动顺序提示
+TypeScript 的 `Client` 角色启动时若对端尚未监听，会在后台自动退避重连；而 Rust 运行时（`philia-rs` 与 `philia-rs-app-template`）的 `Client` 角色在启动阶段会立即校验对端连接，若对端未启动则会回滚退出。因此使用 Rust `Client` 时，请**先启动 `role: Server` 一端**。
+:::
 
 ## 启动回滚机制
 
