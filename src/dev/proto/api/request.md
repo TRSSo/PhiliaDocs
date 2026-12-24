@@ -21,7 +21,7 @@ category:
 | scene? | `user_add` \| `group_add` \| `group_invite` | 按请求场景过滤（缺省返回全部） |
 | count? | number                                      | 最大返回数量                   |
 
-请求参数可为空（`undefined`）。
+请求参数可省略。
 
 返回参数：[请求事件](../event/request.md)`[]`
 

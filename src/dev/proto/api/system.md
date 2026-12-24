@@ -31,12 +31,6 @@ category:
 | name    | string | 名称   |
 | version | string | 版本   |
 
-@tab 示例
-
-```js
-undefined // 无请求参数
-```
-
 @tab 响应
 
 ```js
@@ -144,18 +138,6 @@ undefined // 无请求参数
 
 清空实现端临时文件与可释放缓存。
 
-::: tabs
-
-@tab 定义
-
 请求参数：无
 
 返回参数：无
-
-@tab 示例
-
-```js
-undefined // 无请求参数
-```
-
-:::

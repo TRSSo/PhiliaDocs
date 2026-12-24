@@ -942,7 +942,7 @@ category:
 | -------- | ------- | ---------------- |
 | refresh? | boolean | 是否强制刷新缓存 |
 
-请求参数可为空（`undefined`）。
+请求参数可省略。
 
 返回参数：`string[]`
 
@@ -1127,7 +1127,7 @@ category:
 | ------- | ------ | -------------------------------------------- |
 | domain? | string | 指定目标域名（缺省返回全部域名 Cookie 字典） |
 
-请求参数可为空（`undefined`）。
+请求参数可省略。
 
 返回参数：`string | Record<string, string>`
 
@@ -1156,12 +1156,6 @@ category:
 请求参数：无
 
 返回参数：`number`
-
-@tab 示例
-
-```js
-undefined // 无请求参数
-```
 
 @tab 响应
 
