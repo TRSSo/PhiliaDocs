@@ -40,10 +40,10 @@ category:
 
 继承自[用户事件基类](README.md#用户事件基类)和[消息事件基类](#消息事件基类)
 
-| 参数名   | 类型   | 描述                                              |
-| -------- | ------ | ------------------------------------------------- |
-| scene    | `user` | 事件场景                                          |
-| is_self? | `true` | 若为机器人自身在其他终端发出的私聊消息则为 `true` |
+| 参数名   | 类型    | 描述                                                                     |
+| -------- | ------- | ------------------------------------------------------------------------ |
+| scene    | `user`  | 事件场景                                                                 |
+| is_self? | boolean | 若为机器人自身在其他终端发出的私聊消息则为 `true`（判真请写 `=== true`） |
 
 @tab 示例
 
@@ -52,8 +52,8 @@ category:
   id: "01K2V46ZV3FDCGY5FDWPGCHT1B",
   type: "message",
   scene: "user",
-  time: 1755404533.604,
-  user: { id: "tty", name: "终端" },
+  time: 1755404533,
+  user: { id: "tty_user", name: "终端用户" },
   message: [{ type: "text", data: "你好" }],
   summary: "你好"
 }
@@ -80,9 +80,9 @@ category:
   id: "01K2V46ZV3FDCGY5FDWPGCHT1B",
   type: "message",
   scene: "group",
-  time: 1755404533.604,
-  user: { id: "tty", name: "终端", card: "" },
-  group: { id: "tty", name: "终端" },
+  time: 1755404533,
+  user: { id: "tty_user", name: "终端用户", card: "" },
+  group: { id: "tty_group", name: "终端" },
   message: [{ type: "text", data: "你好" }],
   summary: "你好"
 }

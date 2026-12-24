@@ -10,11 +10,11 @@ category:
   - 插件
 ---
 
-为简化 TypeScript 应用端业务开发，Philia 内置了完整的应用端插件框架（位于 `src/plugin/`，通过 `"philia/plugin"` 导出），支持函数式链式构建器（`createPlugin`）与面向对象类插件（`Plugin`）两种写法。
+为简化 TypeScript 应用端业务开发，Philia 内置了完整的应用端插件框架（位于 `src/plugin/`，通过 `"philia/plugin"` 导出 `App`、`createPlugin`、`Plugin` 与 `type`），支持函数式链式构建器（`createPlugin`）与面向对象类插件（`Plugin`）两种写法。
 
 ## 快速开始与官方模板
 
-可通过官方模板仓库 [`TRSSo/Philia-App-Template`](https://github.com/TRSSo/Philia-App-Template) 在 `<Philia>/plugin/` 工作区下初始化插件工程：
+可通过官方模板仓库 [`TRSSo/Philia-App-Template`](https://github.com/TRSSo/Philia-App-Template) 在 `<Philia>/plugin/` 工作区目录（注意为单数 `plugin/`）下初始化插件工程：
 
 ```sh
 git clone https://github.com/TRSSo/Philia-App-Template plugin/template
@@ -22,6 +22,10 @@ pnpm i
 pnpm --dir plugin/template run build
 pnpm --dir plugin/template test
 ```
+
+::: tip
+如需在 `<Philia>/plugin/` 下放置 Rust 二进制项目并通过 `node . tui` 与 TypeScript 插件项目协同创建和管理，请参阅 [Rust 项目与 TUI 协同管理](../../guide/manager/rust-tui.md)。
+:::
 
 模板仓库目录结构如下：
 
@@ -40,7 +44,7 @@ Philia-App-Template
     └── template.test.js       # 单元测试与 WebSocket RPC 端到端集成测试
 ```
 
-应用端入口 `src/app.ts` 继承 `App.Project` 并指定插件扫描目录，Philia 项目管理器会自动识别 `plugin/<名称>/lib/app.js` 导出的 `Project`：
+应用端入口 `src/app.ts` 继承 `App.Project` 并指定插件扫描目录（支持传入单个目录字符串或目录字符串数组），Philia 项目管理器会自动识别 `plugin/<名称>/lib/app.js` 导出的 `Project`：
 
 ```ts
 import path from "node:path"
@@ -53,7 +57,7 @@ export class Project extends App.Project {
 }
 ```
 
-应用端项目的 `config.yml` 中需包含命令前缀与参数分隔符配置：
+应用端项目的 `config.yml` 中需包含 `command.prefix` 与 `command.split` 字符串配置：
 
 ```yaml
 id: 01JSRP00000000000000000001
@@ -62,12 +66,16 @@ command:
   prefix: "/"
   split: " "
 philia:
-  name: TemplateApp
+  name: Philia
   type: Socket
   role: Client
   path:
-    - ../../Impl/NapCat/Philia
+    - Impl/NapCat # TS TUI 选择已有项目的简写；相对文件路径请写 file://../../Impl/NapCat/Philia，连接 Rust 实现端请用 tcp://127.0.0.1:9400 或 WebSocket
 ```
+
+::: important 连接 Rust 实现端时的回复格式
+`ctx.reply(data)` 会直接将 `data` 透传给 `api.sendMsg`。TypeScript 实现端支持裸字符串简写（如 `ctx.reply("你好")`），但若应用端对接的是 **Rust 实现端（`philia-rs`）**，`sendMsg.data` 严格要求消息段数组格式，此时请传入 `ctx.reply([{ type: "text", data: "你好" }])`（详见 [跨语言互通与兼容性](../interop.md#应用协议字段可选性与兼容性注意点)）。
+:::
 
 ## 模板内置示例插件一览
 
@@ -79,9 +87,11 @@ philia:
 | `class-plugin.ts` | `群问候`         | `0`    | 群聊 `/你好 [昵称]`                                                                | 演示继承 `Plugin<Philia.Event.GroupMessage>` 的类风格插件                                                                                |
 | `event-notice.ts` | `事件与生命周期` | `0`    | `group_member_add`、`group_poke`、`user_poke`、`user_add`、`group_add`、`schedule` | 演示入群欢迎、戳一戳回应、好友/加群请求监听、每日定时任务与 `start`/`stop`/`connect`/`close` 回调                                        |
 
-## 定义插件
+## 定义插件与执行管线
 
-插件加载器会导入插件目录下所有顶层 `.js` 模块，并自动注册每个携带 `.plugin` 属性的导出对象，按 `priority` 数值**从小到大**排序执行（数值越小优先级越高，默认为 `0`）。
+插件加载器会导入插件目录下所有顶层 `.js` 模块，并自动注册每个携带 `.plugin` 对象属性的导出项，按 `priority` 数值**从小到大**排序执行（数值越小优先级越高，默认为 `0`）。
+
+单条事件到达后的派发顺序为：**会话钩子（`hook`） → 中间件链（`middleware`，禁止对同一层重复调用 `next()`） → 命令匹配（仅 `type === "message"`） → 事件处理器（`event`，首个匹配处理后即终止）**。
 
 ### 函数式插件（`createPlugin`）
 
@@ -108,7 +118,7 @@ export const example = new createPlugin("命令与事件示例", "演示函数�
     },
     { scene: "group" },
   )
-  // 2. 中间件：调用 next() 放行后续链条，不调用则直接短路拦截
+  // 2. 中间件：调用 next() 放行后续链条，不调用则直接短路拦截（opts 默认 { type: "message" }）
   .middleware(async (ctx, next) => {
     const start = Date.now()
     const handled = await next()
@@ -154,21 +164,25 @@ export class GreetingPlugin extends Plugin<Philia.Event.GroupMessage> {
 }
 ```
 
+::: info 类插件生命周期中的 `this.e` 与 `this.ctx`
+在 `command`、`middleware` 与 `event` 方法中，`this.ctx` 为完整事件 `Context`，`this.e` 为触发事件对象；而在 `connect` / `close` 中 `this.ctx` 为 `BaseContext`（可访问 `this.ctx.self` 与 `this.ctx.api`，`this.e` 为 `undefined`），在 `start` / `stop` / `schedule` 中 `this.ctx` 为 `GlobalContext`（可访问 `this.logger` 与 `(this.ctx as unknown as GlobalContext).ctx_map`，`this.e` 同样为 `undefined`）。
+:::
+
 ## 上下文 `Context` 与会话钩子（`hook`）
 
 在命令、中间件与事件处理函数中传入的 `ctx`（`Context`）提供以下属性与便捷方法：
 
-| 属性 / 方法                            | 说明                                                                                                                                                 |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ctx.event`                            | 当前触发的协议事件对象                                                                                                                               |
-| `ctx.self`                             | 当前连接实现端的机器人自身信息（`Contact.Self`）                                                                                                     |
-| `ctx.api`                              | 强类型协议 API 调用代理（如 `ctx.api.getGroupInfo({ id })`）                                                                                         |
-| `ctx.logger`                           | 带机器人 ID 与插件名作用域的日志记录器                                                                                                               |
-| `ctx.reply(msg)`                       | 快速回复当前会话：群事件自动发往该群，私聊事件以及 `group_invite`（邀请加群请求）自动私聊发给发起人                                                  |
-| `ctx.request(result, reason?, block?)` | 快速审批当前请求事件（非 `request` 事件调用会抛出错误）                                                                                              |
-| `ctx.hook.set(fn, opts?)`              | 注册持续会话钩子，默认匹配相同 `type`、`scene`、`uid`（及群聊 `gid`），回调可通过第二个参数 `cancel()` 主动注销；返回 `false` 时继续向后执行常规插件 |
-| `ctx.hook.once(fn, opts?)`             | 注册一次性会话钩子，命中一次后自动移除                                                                                                               |
-| `ctx.hook.promise(opts?)`              | 返回 `Promise<Context>`，在异步流程中直接 `await` 该用户在当前会话的下一条消息或指定事件                                                             |
+| 属性 / 方法                            | 说明                                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ctx.event`                            | 当前触发的协议事件对象                                                                                                                                                   |
+| `ctx.self`                             | 当前连接实现端的机器人自身信息（`Contact.Self`）                                                                                                                         |
+| `ctx.api`                              | 强类型协议 API 调用代理（如 `ctx.api.getGroupInfo({ id })`）                                                                                                             |
+| `ctx.logger`                           | 带机器人 ID 与插件名作用域的日志记录器                                                                                                                                   |
+| `ctx.reply(msg)`                       | 快速回复当前会话：群事件自动发往该群，私聊事件以及 `group_invite`（邀请加群请求）自动私聊发给发起人                                                                      |
+| `ctx.request(result, reason?, block?)` | 快速审批当前请求事件（非 `request` 事件调用会抛出错误）                                                                                                                  |
+| `ctx.hook.set(fn, opts?)`              | 注册持续会话钩子，默认匹配相同 `type`、`scene`、`uid`（及群聊 `gid`），回调可通过第二个参数 `cancel()` 主动注销；默认拦截事件，仅显式返回 `false` 时继续向后执行常规插件 |
+| `ctx.hook.once(fn, opts?)`             | 注册一次性会话钩子，命中一次后自动移除（显式返回 `false` 时放行后续插件）                                                                                                |
+| `ctx.hook.promise(opts?)`              | 返回 `Promise<Context>`，在异步流程中直接 `await` 该用户在当前会话的下一条消息或指定事件                                                                                 |
 
 会话钩子典型用法（来自模板 `src/app/repeater.ts`）：
 

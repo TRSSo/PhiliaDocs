@@ -52,7 +52,7 @@ category:
 | Rust（`TRSSo/philia-rs`）    | `MsgPack`、`JSON`                 |
 
 ::: info
-当 TypeScript 端与 Rust 端互联时，协商结果会自动选中双方最高优先级的公共编码 `MsgPack`。
+当 TypeScript 端与 Rust 端互联时，协商结果会自动选中双方最高优先级的公共编码 `MsgPack`（按具名字段 Map 序列化）。注意跨 TS/RS 传输文件或头像等二进制内容时，请使用 `base64://<Base64字符串>` 字符串格式而非原始 Node `Buffer`（详见 [跨语言互通与兼容性](../interop.md)）。
 :::
 
 ## 校验格式
@@ -70,8 +70,8 @@ TypeScript 与 Rust 实现均支持以下校验格式：
 
 由于压缩帧格式自身带有完整性校验，压缩算法统一列在 `verify` 数组中参与协商。
 
-- 本地进程间通信默认优先使用轻量校验（`None` / `CRC32`）。
-- 远程网络通信（如跨机 TCP 或 WebSocket）默认将压缩格式排在前面以节省带宽。
+- 本地进程间通信（`compress: false`）默认将轻量校验（`None` / `CRC32`）排在前面，压缩算法排在末尾作为兜底能力。
+- 远程网络通信（如 WebSocket，默认 `compress: true`）将 `ZSTD`、`GZIP` 置于 `verify` 数组首位以优先协商压缩。
 
 标准不强制要求支持压缩，TypeScript 与 Rust 实现均内置支持：[ZSTD](https://zstd.net) 与 [GZIP](https://gzip.org)。
 
@@ -98,6 +98,10 @@ send_verify = local.verify.find(i => remote.verify.includes(i))
 recv_encode = remote.encode.find(i => local.encode.includes(i))
 recv_verify = remote.verify.find(i => local.verify.includes(i))
 ```
+
+::: tip 非对称方向协商
+由于发送方向以 `local` 优先级为准、接收方向以 `remote` 优先级为准，当一端配置 `compress: true` 而另一端保持 `compress: false` 时，两个方向可能合法协商出不同的 `verify` 方式（例如一侧发送 `ZSTD`，另一侧发送 `None`）。实现通信层时必须为 `encode` 与 `decode` 分别保存独立的编解码与校验/压缩器。
+:::
 
 5. 若出现以下任一情况，判定握手失败并立即关闭连接：
 

@@ -14,8 +14,9 @@ category:
 
 支持两种 WebSocket 对接方式（在 `config.yml` 的 `server.type` 中配置）：
 
-- **反向 WebSocket（`ws-reverse`）**：Philia 监听指定端口或 `tcp://host:port`，等待上游 OneBot v11 协议端主动连接（支持 `Authorization: Bearer <access_token>` 请求头校验）。
-- **正向 WebSocket（`ws`）**：Philia 作为客户端主动连接上游协议端的 `ws://` 或 `wss://` 地址，并自动携带 Bearer Token 与断线重连。
+- **反向 WebSocket（`ws-reverse`）**：Philia 监听指定整数端口（`1`–`65535`，`server.path` 必须为数字端口号），等待上游 OneBot v11 协议端主动连接。上游协议端在握手请求头中**必须携带 `X-Self-Id`**（缺失或同一 `X-Self-Id` 已在线时连接会被拒绝断开）。
+- **正向 WebSocket（`ws`）**：Philia 作为客户端主动连接上游协议端的 `ws://` 或 `wss://` 字符串地址。
+- **Bearer 鉴权（库接口层）**：在代码中直接构造 `philia-onebot` 的 `OneBotImplServer::bind(addr, access_token)` 或 `OneBotImplWsClient::connect(url, access_token)`（或 TypeScript 向 `Impl.Client` / `Impl.Server` 传入 `ws` 选项）时，可开启 `Authorization: Bearer <access_token>`（及 `?access_token=` 查询参数）鉴权。
 
 ## 消息段与 CQ 码转换
 

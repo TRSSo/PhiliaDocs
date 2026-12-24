@@ -13,29 +13,31 @@ category:
 
 客户端或服务端提供本地 `项目路径/应用协议` 或 `tcp://` 地址：
 
-- **Linux（抽象命名空间 Unix Domain Socket）**：`\0项目路径/应用协议`
+- **Linux 本地套接字**：
+  - **TypeScript（`TRSSo/Philia`）** 使用抽象命名空间 Unix Domain Socket（`\0项目绝对路径`）：
+    ```text
+    ␀/home/user/project/philia
+    ```
+  - **Rust（`TRSSo/philia-rs`）** 使用文件系统路径 Unix Domain Socket（`/home/user/project/philia`，绑定前及关闭时自动清理套接字文件）。
 
-```text
-␀/home/user/project/philia
-```
+- **Windows 本地通信**：
+  - **TypeScript（`TRSSo/Philia`）** 使用命名管道（Named Pipe）：
+    ```text
+    \\?\pipe\D:\project\philia
+    ```
+  - **Rust（`TRSSo/philia-rs`）** 在 Windows 上不使用本地 UDS/命名管道，跨进程通信统一使用下方 `tcp://` 地址（或 WebSocket）。
 
-- **Windows（命名管道 Named Pipe）**：`\\?\pipe\项目路径\应用协议`
-
-```text
-\\?\pipe\D:\project\philia
-```
-
-::: important
-Windows 已经支持 UDS，但 Node.js 尚未完整支持对应特性，计划在 Node.js 支持后统一迁移至 UDS。
-:::
-
-- **macOS 及其他类 Unix 系统（文件系统 UDS）**：保持原始文件路径，服务端在监听前会自动清理残留的同名旧套接字文件。
+- **macOS 及其他类 Unix 系统（文件系统 UDS）**：保持原始文件路径（需注意类 Unix 系统 `SUN_LEN` 路径长度上限，如 macOS 为 104 字节；`philia-rs` 监听前会自动清理残留的同名旧套接字文件，Node.js 端若异常崩溃残留套接字文件需先清理后再监听）：
 
 ```text
 /home/user/project/philia
 ```
 
-- **远程 TCP 连接**：通过 `tcp://host:port` 打开 TCP 连接，同时支持 IPv4 与带方括号的 IPv6 地址（如 `tcp://127.0.0.1:9400`、`tcp://[::1]:9400`），端口号范围为 `0`–`65535`（服务端设为 `0` 时由操作系统动态分配空闲端口）。
+- **TCP 连接（跨主机及跨语言通用）**：通过 `tcp://host:port` 打开 TCP 连接，同时支持 IPv4、带方括号的 IPv6 地址及省略主机的通配地址（如 `tcp://127.0.0.1:9400`、`tcp://[::1]:9400`、`tcp://:9400`），端口号范围为 `0`–`65535`（服务端设为 `0` 时由操作系统动态分配空闲端口；主机为空时服务端绑定全网卡，客户端连接 `127.0.0.1`）。
+
+::: important 跨 TypeScript / Rust 本地连接提示
+在 **Linux** 与 **Windows** 平台上，TypeScript 与 Rust 对非 `tcp://` 本地路径使用的底层内核命名空间不同。跨语言连接请统一配置 `tcp://127.0.0.1:<端口>`（或使用 [WebSocket 协议](./websocket.md)），详见 [跨语言互通与兼容性](../interop.md#本地-socket-跨语言路径差异)。
+:::
 
 ## 编码长度与 4GB 分片
 
@@ -55,6 +57,6 @@ Windows 已经支持 UDS，但 Node.js 尚未完整支持对应特性，计划�
 
 ## 握手粘包排空与连接生命周期
 
-- **握手后紧邻帧排空**：在 TCP 流中，对端发送的握手元信息帧与第一条业务 RPC 请求帧可能在同一批底层 `read` 缓冲区内同时到达。实现端在解析完首帧元信息并切换为协商后的编解码器后，必须立即排空缓冲区内已到达的后续完整帧，避免首条业务调用卡死等待下一次网络可读事件。
+- **握手后紧邻帧排空**：在字节流 Socket 中，对端发送的握手元信息帧与第一条业务 RPC 请求帧可能在同一批底层 `read` 缓冲区内同时到达。实现端在解析完首帧元信息并切换为协商后的编解码器后，必须立即排空缓冲区内已到达的后续完整帧，避免首条业务调用卡死等待下一次网络可读事件。
 - **最大连接数限制（`limit`）**：服务端支持配置最大并发连接数；超出上限的新连接会在接入时直接关闭。
 - **优雅关闭**：服务端执行 `close()` 时，会同时关闭已完成握手的活跃客户端连接以及尚处于握手等待阶段（`handshaking`）的半开连接，确保套接字与端口立即释放。

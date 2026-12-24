@@ -12,13 +12,13 @@ category:
 
 ## 启动方式
 
-- **TypeScript 交互终端**：
+- **TypeScript 交互终端**（启动时切换至 `Project/TTY`，若无 `config.yml` 会交互引导配置通信参数；可在菜单中选择「设置 → 保存配置」，按 `Ctrl+C` 收到 `SIGINT` 时会清理临时 `config.yml`）：
   ```sh
   node . tty
   ```
 - **Rust 交互终端或单次脚本触发**：
   ```sh
-  # 进入交互式标准输入循环
+  # 进入交互式标准输入循环（输入 exit 或 quit 退出）
   philia-rs tty --dir Project/TTY
 
   # 发送单条消息后立即退出（适合自动化脚本与 CI）
@@ -32,16 +32,23 @@ TTY 启动后默认在工作目录（默认 `Project/TTY`）下维护以下目�
 - `data/`：持久化保存收发消息中涉及的媒体与文件数据。
 - `temp/`：保存通过 `uploadCacheFile` 上传的临时缓存文件（调用 `clearCache` 时自动清空重建）。
 
-默认虚拟实体信息：
+默认虚拟实体信息（TypeScript 与 Rust 一致）：
 
-- 机器人自身：`{ id: "philia", name: "菲莉娅" }`（或对应终端配置）
-- 终端用户与群组：`id: "tty"`，支持私聊与群聊消息收发模拟、历史消息回溯（`getChatHistory` / `getMsg`）及撤回（`delMsg`）。
+- 机器人自身（`self`）：`{ id: "tty", name: "终端" }`
+- 终端用户（`user`）：`{ id: "tty_user", name: "终端用户" }`
+- 终端群组（`group`）：`{ id: "tty_group", name: "终端" }`
+
+支持私聊与群聊消息收发模拟、历史消息回溯（`getChatHistory` / `getMsg`）及撤回（`delMsg`）。
+
+::: warning 跨语言调试注意
+TypeScript 的 `node . tty` 在构造终端输入消息时使用 `Date.now() / 1e3`（浮点秒时间戳），而 Rust `PhiliaEvent.time` 严格要求 `i64` 整数秒；联调 Rust 应用端时，推荐使用 `philia-rs tty` 或基于 `philia_protocol::TtyImpl` 的测试宿主。
+:::
 
 ## 媒体文件落盘转换
 
 当应用端向 TTY 发送包含媒体或文件的消息段（`file`、`image`、`voice`、`audio`、`video`）时，TTY 会自动处理全部 4 种数据载体并将文件落盘至 `data/` 目录以便开发者直接检查产物：
 
-- `binary`：支持原始二进制 `Buffer` 以及 `base64://` 前缀字符串解码写入。
+- `binary`：支持 `base64://` 前缀字符串（及 TypeScript 内的二进制 `Buffer`）解码写入。
 - `path`：支持本地路径及 `file://` URI 读取复制。
-- `id`：从已缓存的媒体 ID 解析文件。
-- `url`：拉取或记录外部链接并在终端输出可读摘要。
+- `id`：通过 `getFile` 解析已缓存的媒体 ID 并落盘。
+- `url`：拉取远程链接文件写入 `data/` 并在终端输出可读摘要。

@@ -8,6 +8,10 @@ category:
 
 Philia 官方同时提供 TypeScript 与 Rust 两套应用端插件模板仓库，内置完全一致的 `config.yml` 配置规范与示例插件集（消息中间件、复读机、命令示例、群问候、事件与生命周期）。
 
+::: important
+`TRSSo/Philia` 宿主工作区的插件目录固定为单数 **`plugin/<名称>`**（由 `pnpm-workspace.yaml` 的 `plugin/*` 声明，而非 `plugins/`）。如需将 Rust 二进制项目放入 `plugin/` 并通过 `node . tui` 与 TypeScript 项目协同创建与管理，请参阅 [Rust 项目与 TUI 协同管理](../manager/rust-tui.md)。
+:::
+
 ## TypeScript 插件模板（`Philia-App-Template`）
 
 在已安装的 `Philia` 根目录终端执行以下命令，将 [`TRSSo/Philia-App-Template`](https://github.com/TRSSo/Philia-App-Template) 克隆至 `plugin/` 工作区目录：
@@ -67,10 +71,15 @@ git clone https://github.com/TRSSo/philia-rs-app-template
 cd philia-rs-app-template
 cargo build -r
 
-# 生成带自动 ULID 的默认 config.yml 并启动
+# 查看内置注册的插件列表
+cargo run -r -- plugins
+
+# 生成带自动 ULID 的默认 config.yml、校验配置并启动（可通过 RUST_LOG=debug 调整终端日志级别）
 cargo run -r -- init Project/App/Template --rpc-type websocket --role client --target ws://127.0.0.1:9400
 cargo run -r -- check Project/App/Template/config.yml
-cargo run -r -- run Project/App/Template
+RUST_LOG=info cargo run -r -- run Project/App/Template
 ```
 
-详细架构与开发说明请参阅 [Rust 应用与插件开发](../../dev/app/rust.md)。
+::: tip
+在 Linux 或 Windows 平台让 Rust 应用端连接 TypeScript 实现端时，请优先使用 `--rpc-type websocket`（如 `ws://127.0.0.1:9400`）或 `--rpc-type socket --target tcp://127.0.0.1:9400`，并先启动 `Server` 角色一端。详见 [跨语言互通与兼容性](../../dev/interop.md) 与 [Rust 应用与插件开发](../../dev/app/rust.md)。
+:::
