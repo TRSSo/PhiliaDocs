@@ -236,4 +236,4 @@ export const repeater = new createPlugin("复读机", "单次与持续复读示�
 - `pnpm build`：依次执行 `lint` → `compile` → `minify`。
 - `pnpm test`：基于 `node:test` 运行插件单元测试与双向 WebSocket RPC 端到端测试。
 
-官方模板内置两套 GitHub Actions 工作流：推送到 `main` 分支后会自动运行测试并将精简运行产物发布至 `lib` 分支，同时使用 TypeDoc 生成 API 文档发布至 `docs` 分支。
+官方模板内置两套 GitHub Actions 工作流：推送到 `main` 分支后会自动运行测试并将精简运行产物发布至 `lib` 分支，同时使用 TypeDoc 生成 API 文档并自动部署至 GitHub Pages。
