@@ -10,7 +10,8 @@ category:
 使用项目建议选择安装程序安装，开发请使用手动安装。
 
 ::: tip
-如需使用 Rust 原生实现（`TRSSo/philia-rs`），请参阅 [Rust 实现安装与 CLI](./rust.md)。
+- 如需使用 Rust 原生实现（`TRSSo/philia-rs`），请参阅 [Rust 实现安装与 CLI](./rust.md)。
+- 如需使用 Docker Compose、1Panel 或 `systemd` 进行生产部署（含 WebUI v4 反向代理配置），请参阅 [Docker、1Panel 与 systemd 部署](./docker.md)。
 :::
 
 ## 安装程序
@@ -107,6 +108,7 @@ TypeScript 实现（`TRSSo/Philia`）支持的命令行入口如下：
 | `node . tui`                                  | 启动终端交互式项目管理器（TUI），支持创建、启停及管理项目       |
 | `node . run <项目路径>`                       | 在前台直接启动指定目录（包含 `config.yml`）的实现端或应用端项目 |
 | `node . tty`                                  | 启动内置终端调试实现端（数据与缓存默认位于 `Project/TTY`）      |
+| `node . service systemd [--write]`            | 生成（或直接写入）Linux `systemd` 守护服务单元文件              |
 | `node . help` / `node . -h` / `node . --help` | 查看命令行帮助信息                                              |
 
 开发模式下常用构建与测试命令：
