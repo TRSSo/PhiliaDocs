@@ -39,13 +39,13 @@ philia:
 
 ### 2. 创建 OneBot v11 应用端桥接器
 
-新建 `Project/App/OB11Adapter/config.yml`，对外暴露端口 `2536` 供下游 OneBot v11 应用连接（若下游框架是反向 WS 服务端，可将 `server.type` 改为 `ws` 并填写 `ws://127.0.0.1:端口`）：
+新建 `Project/App/OB11Adapter/config.yml`，以正向 WebSocket（`type: ws`）对外暴露端口 `2536` 供下游 OneBot v11 应用连接（若下游框架作为反向 WS 应用端服务器监听，可将 `server.type` 改为 `ws-reverse` 并填写 `ws://127.0.0.1:端口`）：
 
 ```yaml
 id: 01JSRQ10000000000000000002
 name: OneBotv11
 server:
-  type: ws-reverse
+  type: ws
   path: 2536
 philia:
   name: Philia

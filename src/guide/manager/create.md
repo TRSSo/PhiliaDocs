@@ -101,7 +101,7 @@ philia:
 id: 01JSRP00000000000000000002
 name: OneBotv11
 server:
-  type: ws-reverse # 作为 OneBot v11 服务端监听端口供下游连接（也可设为 ws 主动连接下游反向 WS 地址）
+  type: ws # 正向 WS：作为 OneBot v11 服务端监听端口供下游连接（若下游为反向 WS 应用端服务器，设为 ws-reverse 并填写 ws:// 地址）
   path: 2537
 philia:
   name: Philia

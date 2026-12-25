@@ -14,8 +14,10 @@ category:
 
 在 `Project/App/<项目名>/config.yml` 中通过 `server` 配置下游对接方式：
 
-- **`ws-reverse`（作为 WebSocket 服务端监听）**：监听指定端口，供下游 OneBot v11 客户端连入；连接建立后自动读取实现端 `getSelfInfo` 并向下游推送 `meta_event`（`lifecycle.connect`）。
-- **`ws`（作为正向 WebSocket 客户端连接）**：主动连接下游反向 WebSocket 框架（如 NoneBot2、Koishi、AstrBot 等的 OneBot v11 反向监听地址），内置断线自动重连。
+遵循 OneBot 11 标准（`11.onebot.dev`：提供 OneBot v11 服务的一方为实现端，消费服务的一方为应用端；Philia 的 `App/OneBotv11` 对外作为 OneBot v11 服务提供方）：
+
+- **`ws`（正向 WebSocket —— 作为 OneBot v11 服务端监听）**：监听指定端口（`1`–`65535` 或 `host:port`），供下游 OneBot v11 应用端连入；连接建立后自动读取上游 Philia 实现端 `getSelfInfo` 并向下游推送 `meta_event`（`lifecycle.connect`）。
+- **`ws-reverse`（反向 WebSocket —— 作为客户端主动连接下游应用端）**：携带 `X-Self-Id` 与 `X-Client-Role: Universal`（及可选 `Authorization: Bearer <access_token>`）主动连接下游 OneBot v11 应用框架（如 NoneBot2、Koishi、AstrBot、Yunzai 等的反向 WebSocket 监听地址 `ws://...`）。
 
 ## 支持的动作与返回码规范
 
