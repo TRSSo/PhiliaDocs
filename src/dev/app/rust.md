@@ -226,3 +226,60 @@ pub async fn run_custom_app() -> philia_util::Result<()> {
 
 - **作为应用端调用实现端 API**：通过 `philia_connect` 建立 `SocketClient`、`WsClient` 或 `HttpRpcClient`（需要断线自动重连时可调用 `SocketClient::connect_with_reconnect` / `WsClient::connect_with_reconnect`），包装为 `philia_protocol::RpcApiClient` 后即可直接调用 `PhiliaApi` 特征上的全部强类型异步方法（如 `get_version()`、`get_self_info(false)`、`send_msg("group", gid, segments)`）。
 - **作为实现端暴露 `PhiliaApi`**：实现 `PhiliaApi` 特征后，配合 `EventRouter` 与 `philia_project::PhiliaRpcHost::new(rpc_config, api, router)`（或 `build_api_handle_map`），即可一键托管支持 `receiveEvent` / `unreceiveEvent` 的 Socket、WebSocket 及可选 HTTP RPC 服务。
+
+## 上下文持久化存储、权限分级与单测底座（`TestHost`）
+
+- **子插件数据目录与原子 KV（`ctx.data_dir` / `ctx.kv`）**：每个子插件在运行期自动分配独立的 `<project_dir>/data/plugins/<插件标识>` 目录与原子 JSON `KvStore`（`get` / `set` / `delete`），同时支持在 `<project_dir>/data/plugins.yml` 中持久化 `enabled`、`enable_groups`、`disable_groups` 与子插件专属 `config`（通过 `ctx.config_as::<T>()` 反序列化）。
+- **命令权限分级强校验（`PermissionLevel`）**：通过 `PluginBuilder::command_with_permission`（或 `CommandDef.permission`）声明 `Owner`、`Admin`、`User`、`Ban` 等级后，`EventDispatcher` 会在命令触发前自动校验调用者身份与群管理员角色。
+- **零套接字单测底座（`philia_plugin::testing::TestHost`）**：在单元测试中使用 `TestHost::new(vec![my_plugin()])` 即可直接调用 `send_message`、`send_notice`、`wait_for_hook` 并断言 `sent_messages()`，无需启动真实 Socket 服务。
+
+## 插件清单与二进制查找规范（托管集成）
+
+当 `TRSSo/Philia`（`node . tui` / `Philia-WebUI`）或 `philia-rs` 扫描 `plugin/` 与 `plugins/` 目录托管运行 Rust 二进制插件时，遵循以下查找与环境变量约定：
+
+1. **清单配置来源（优先级从高到低）**：
+   - 插件根目录下的 `philia.yml` / `philia.yaml` / `philia.json`（推荐在首行添加 `# yaml-language-server: $schema=https://p.trss.me/schema/philia-manifest.schema.json`）
+   - `Cargo.toml` 中的 `[package]`、`[[bin]]` 与 `[package.metadata.philia]`
+2. **`[package.metadata.philia]` 支持字段**：
+   ```toml
+   [package.metadata.philia]
+   runtime = "rust"
+   role = "app"               # "app"（默认）| "impl" | "both"
+   profile = "release"        # "release"（默认）| "debug"
+   # bin = "bin/custom-bin"   # 可选：显式指定可执行文件相对路径
+   # args = ["run"]           # 可选：启动参数模板（支持 {dir} 与 {config} 占位符）
+   # build = "cargo build -r" # 可选：自定义构建命令
+   description = "自定义 Rust 插件描述"
+   ```
+3. **可执行文件搜索顺序**（Windows 自动补齐 `.exe` / `.cmd` / `.bat`）：
+   - 清单显式指定的 `bin` 路径
+   - `$CARGO_TARGET_DIR/<profile>/<bin_name>` 与 `target/<release|debug>/<bin_name>`（自动兼容 `-` 与 `_` 变体）
+   - `bin/<bin_name>` 或插件根目录下的预编译二进制文件
+4. **托管子进程注入环境变量**：
+   - `PHILIA_PROJECT_DIR`：项目实例目录绝对路径（子进程工作目录）
+   - `PHILIA_CONFIG` / `PHILIA_CONFIG_PATH`：实例 `config.yml` 绝对路径
+   - `PHILIA_PLUGIN_DIR`：插件目录绝对路径
+   - `PHILIA_MANAGER_HOSTED=1` / `PHILIA_MANAGED=1`：指示由外层宿主绑定 `<项目目录>/Manager` 套接字并采集分级日志
+
+## `philia-rs` 工作区模块划分与源码校验
+
+| Crate | 职责说明 |
+| --- | --- |
+| `philia-rs` | 顶层聚合库、命令行入口与无 Node 原生 `axum` WebUI 核心运维回退服务 |
+| `philia-util` | 公共错误类型、YAML 配置存储（`ConfigStore`）、分类日志、ULID、`ModeMatch` 与 URI 工具 |
+| `philia-connect` | Socket（UDS / TCP / 4GB 分片）、WebSocket、HTTP（`202` 异步轮询与 `/events` SSE 推送）双向鉴权 RPC 层 |
+| `philia-protocol` | 应用协议结构体（含递归 `Forward` 消息段）、`RpcApiClient`、256 条 `seq` 事件回放缓冲与 `TtyImpl` |
+| `philia-onebot` | OneBot v11 实现端适配器、应用端桥接服务与单遍安全 CQ 码编解码器 |
+| `philia-milky` | Milky 1.3 HTTP API + `/event` WebSocket 客户端及双向协议转换器 |
+| `philia-oicq` | OICQ / ICQQ 兼容层客户端、联系人/群文件系统（`Gfs`）、消息段与多级事件冒泡 |
+| `philia-plugin` | 插件构建器、权限与分群黑白名单分发、持久化 `KvStore` 及 `testing::TestHost` |
+| `philia-project` | `config.yml` / `philia.yml` Schema 解析校验、日志环形缓冲、Notice v2 与 `PhiliaRpcHost` |
+
+源码开发与打包门禁命令：
+
+```sh
+cargo fmt --all --check
+cargo clippy -r --workspace --all-targets -- -D warnings
+cargo test -r --workspace
+cargo package --workspace --no-verify
+```

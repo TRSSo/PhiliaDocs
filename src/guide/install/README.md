@@ -7,67 +7,81 @@ category:
   - 使用指南
 ---
 
-使用项目建议选择安装程序安装，开发请使用手动安装。
+日常使用推荐直接用**一键安装程序 / 一键脚本**，几分钟即可连同网页控制台（WebUI）一起装好。
 
-::: tip
-- 如需使用 Rust 原生实现（`TRSSo/philia-rs`），请参阅 [Rust 实现安装与 CLI](./rust.md)。
-- 如需使用 Docker Compose、1Panel 或 `systemd` 进行生产部署（含 WebUI 反向代理配置），请参阅 [Docker、1Panel 与 systemd 部署](./docker.md)。
+::: tip 其他部署方式
+- 服务器体积敏感、不想装 Node.js：看 [轻量单文件版（philia-rs）](./rust.md)。
+- 用 Docker、1Panel 面板或需要 Linux 开机自启：看 [Docker、1Panel 与开机自启](./docker.md)。
 :::
 
-## 安装程序
+## 一键安装（推荐）
 
 ::: tabs#program
 
 @tab Windows
 
-[GitHub 下载](https://github.com/TRSSo/Philia-Windows-Installer/releases) [GitCode 下载](https://gitcode.com/TRSSo/Philia-Windows-Installer/releases)
+前往下载安装包（国内推荐 GitCode，国外推荐 GitHub）：
 
-@tab Linux
+- [GitCode 下载（国内推荐）](https://gitcode.com/TRSSo/Philia-Windows-Installer/releases)
+- [GitHub 下载（国外推荐）](https://github.com/TRSSo/Philia-Windows-Installer/releases)
+
+提供两种格式，任选其一：
+- **安装版（`.sfx.exe`）**：双击选择安装位置与下载源（国内选 Gitee），装完自动在桌面生成 **`Philia WebUI`**、**`Philia TUI`**、**`Philia 命令行`** 快捷方式，并在开始菜单生成 **`Philia 更新`**（后续点一下即可原地更新代码，不用重下安装包）。
+- **便携版（`.win-appimg.exe`）**：单文件免解压，放到任意空文件夹双击即可按提示选源安装并运行。
+
+@tab Linux / macOS
+
+打开终端，按服务器所在网络复制一条执行即可（默认同时装好 `Philia` 与网页控制台 `Philia-WebUI`）：
 
 ```sh
-# 显式指定源（github | gitee | gitlab | gitcode，不做静默切换）
+# 国内服务器推荐（走 Gitee 源）
+curl -fsSL https://p.trss.me/install.sh | sh -s -- --source gitee --mode ts --with-webui
+
+# 海外服务器推荐（走 GitHub 源）
 curl -fsSL https://p.trss.me/install.sh | sh -s -- --source github --mode ts --with-webui
+
+# 低配服务器 / 免 Node.js 单文件版（下载 philia-rs 原生程序）
+curl -fsSL https://p.trss.me/install.sh | sh -s -- --source github --mode rs
 ```
 
-支持 `--mode ts|rs`、`--dir <目录>`、`--service none|user|system` 以及 `--update`（就地更新并保留 `Project/` 与 `Log/`）。
+常用附加参数：
+- **指定安装目录**：在末尾加 `--dir /opt/philia`
+- **顺便配好 Linux 开机自启**：在末尾加 `--service system`（root 用户）或 `--service user`（普通用户）
+- **后续一键更新（自动保留配置与数据）**：
+  ```sh
+  curl -fsSL https://p.trss.me/install.sh | sh -s -- --dir <你的安装目录> --update
+  ```
 
 :::
 
-## 环境安装
+## 手动安装
 
-1. [Node.js](https://nodejs.org) 安装 https://nodejs.org/zh-cn/download/current
+如果不想用一键脚本，也可以自己装好环境后手动拉取：
 
-::: important
-由于使用了最新特性，请安装 v24 以上版本。
-:::
-
-2. [pnpm](https://pnpm.io) 安装 https://pnpm.io/zh/installation
-
-```sh
-npm i -g pnpm
-```
-
-3. [Git](https://git-scm.com) 安装 https://git-scm.com/downloads
-
-## 项目安装
-
-4. 终端进入准备安装项目的位置，克隆项目并安装依赖
+1. 安装 **[Node.js](https://nodejs.org/zh-cn/download/current)**（**必须 v24 或更高版本**，装完用 `node -v` 确认）
+2. 安装 **[Git](https://git-scm.com/downloads)** 与 **pnpm**：
+   ```sh
+   npm i -g pnpm
+   ```
+3. 选一个能顺畅访问的源，拉取主程序与网页控制台：
 
 ::: code-tabs#install
-
-@tab GitHub（国外推荐）
-
-```sh
-git clone -b lib --depth 1 https://github.com/TRSSo/Philia
-cd Philia
-pnpm i -P
-```
 
 @tab Gitee（国内推荐）
 
 ```sh
 git clone -b lib --depth 1 https://gitee.com/TRSSo/Philia
 cd Philia
+git clone -b lib --depth 1 https://gitee.com/TRSSo/Philia-WebUI plugin/Philia-WebUI
+pnpm i -P
+```
+
+@tab GitHub（国外推荐）
+
+```sh
+git clone -b lib --depth 1 https://github.com/TRSSo/Philia
+cd Philia
+git clone -b lib --depth 1 https://github.com/TRSSo/Philia-WebUI plugin/Philia-WebUI
 pnpm i -P
 ```
 
@@ -76,6 +90,7 @@ pnpm i -P
 ```sh
 git clone -b lib --depth 1 https://gitlab.com/TRSSo/Philia
 cd Philia
+git clone -b lib --depth 1 https://gitlab.com/TRSSo/Philia-WebUI plugin/Philia-WebUI
 pnpm i -P
 ```
 
@@ -84,43 +99,36 @@ pnpm i -P
 ```sh
 git clone -b lib --depth 1 https://gitcode.com/TRSSo/Philia
 cd Philia
+git clone -b lib --depth 1 https://gitcode.com/TRSSo/Philia-WebUI plugin/Philia-WebUI
 pnpm i -P
-```
-
-@tab 开发
-
-```sh
-git clone -b dev --single-branch https://github.com/TRSSo/Philia
-cd Philia
-pnpm i
-pnpm build
 ```
 
 :::
 
-## 启动与命令说明
+## 启动与日常命令
 
-5. 启动交互式项目管理器
+装好之后，在 `Philia` 目录下任选网页或终端菜单启动：
 
 ```sh
+# 方式 1：启动网页管理面板并自动打开浏览器（最直观）
+node . webui --open
+
+# 方式 2：启动终端交互菜单（适合纯命令行 SSH 环境）
 node . tui
 ```
 
-TypeScript 实现（`TRSSo/Philia`）支持的命令行入口如下：
+常用命令速查：
 
-| 命令                                          | 说明                                                            |
-| --------------------------------------------- | --------------------------------------------------------------- |
-| `node . tui`                                  | 启动终端交互式项目管理器（TUI），支持创建、启停及管理项目       |
-| `node . run <项目路径>`                       | 在前台直接启动指定目录（包含 `config.yml`）的实现端或应用端项目 |
-| `node . tty`                                  | 启动内置终端调试实现端（数据与缓存默认位于 `Project/TTY`）      |
-| `node . service systemd [--write]`            | 生成（或直接写入）Linux `systemd` 守护服务单元文件              |
-| `node . help` / `node . -h` / `node . --help` | 查看命令行帮助信息                                              |
+| 命令 | 用途 |
+| --- | --- |
+| `node . webui [--open]` | 启动网页控制台（默认 `http://127.0.0.1:2530`；服务器开放外网可加 `--host 0.0.0.0`） |
+| `node . tui` | 打开终端上下键交互菜单，创建、启动、停止项目或查看日志 |
+| `node . run <项目目录>` | 在当前窗口直接运行某个项目（例如 `node . run Project/Impl/QQ`，按 `Ctrl+C` 停止） |
+| `node . plugin list` | 查看已安装的插件（支持 `update` 更新、`remove` 卸载） |
+| `node . service systemd` | 生成 Linux `systemd` 开机自启服务配置 |
 
-开发模式下常用构建与测试命令：
-
-```sh
-pnpm build # 编译 TypeScript 产物至 lib/
-pnpm test  # 运行单元测试与协议兼容性测试
-```
+下一步建议直接看：
+- 想在网页上点点鼠标配好机器人：[WebUI 网页控制台教程](../manager/webui.md)
+- 想马上把 QQ 或 Yunzai 接进来：[速通教程](../speedrun/README.md)
 
 <Catalog />

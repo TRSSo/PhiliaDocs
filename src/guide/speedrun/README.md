@@ -7,6 +7,10 @@ category:
   - 使用指南
 ---
 
-本教程带你速通一些项目。
+装好 Philia 之后，按你手头想接的软件直接挑一篇跟着做就行：
+
+- **还没有协议端，想直接用 QQ 号扫码/密码登录** → 看 [ICQQ 登录 QQ](./ICQQ.md)
+- **已经在用 NapCat / LLOneBot / Lagrange 或 Milky** → 看 [NapCat / OneBot 与 Milky 接入](./OneBot.md)
+- **想把上面登好的号接进云崽跑原神/星铁/AI 等插件** → 看 [接入 Yunzai（云崽）](./Yunzai.md)
 
 <Catalog />

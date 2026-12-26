@@ -1,5 +1,5 @@
 ---
-title: OneBot v11 / Milky 桥接
+title: NapCat / OneBot 与 Milky 接入
 icon: circle-info
 order: 3
 category:
@@ -8,80 +8,76 @@ category:
   - OneBot
 ---
 
-## 介绍
+如果你已经在用 **NapCat**、**Lagrange**、**LLOneBot**（OneBot v11 协议）或 **Milky 1.3** 协议端，不需要额外装任何插件，Philia 原生自带这两套协议的接入与互相转换能力。
 
-除了直接运行原生 Philia 插件或接入 [Yunzai](./Yunzai.md) 外，Philia 同时内置了 **OneBot v11 实现端**、**Milky 1.3 实现端** 与 **OneBot v11 应用端**。
+## 场景一：把 NapCat / LLOneBot / Lagrange 接入 Philia（最常用）
 
-借助「实现端 + OneBot v11 应用端」组合，你可以：
+最稳妥的连法是让 Philia 监听一个本地端口，再让 NapCat 用**反向 WebSocket** 连过来：
 
-- **协议转换**：将仅支持 **Milky 1.3** 的协议端无缝转换为标准 **OneBot v11** 接口（正向或反向 WebSocket），供现有 OneBot v11 框架直接接入。
-- **跨机安全复用**：将单台协议端通过 Philia 高性能 RPC（支持 MsgPack 与 ZSTD 压缩）分发给本机或远程多台应用端实例。
+### 1. 在 Philia 中创建 `OneBotv11` 实现端
 
-## 场景一：本机 Milky 转 OneBot v11（TCP Socket 跨语言通用模式）
-
-TypeScript（`TRSSo/Philia`）与 Rust（`TRSSo/philia-rs`）在 Linux、macOS、Windows 全平台均支持通过本地 Socket（如 `Philia` / `Impl/MilkyBot`）或 `tcp://127.0.0.1:<端口>` 无缝混跑互通。
-
-### 1. 创建 Milky 实现端
-
-新建 `Project/Impl/MilkyBot/config.yml`（或在 `node . tui` 中交互创建）：
+在 [WebUI](../manager/webui.md) 点 **新建项目 → 实现端 → `OneBotv11`**（或新建 `Project/Impl/NapCat/config.yml`）：
 
 ```yaml
-id: 01JSRQ10000000000000000001
-name: Milky
-server: http://127.0.0.1:3000
-access_token: "your-milky-token" # 可选：TS 与 philia-rs 均支持发送 Bearer 鉴权请求头
+id: 01JSRMV07VY3B4H227FYWEMKM9
+name: OneBotv11
+server:
+  type: ws-reverse      # 反向 WS：由 Philia 监听端口，等 NapCat 连过来
+  path: 2536            # 监听端口号（本机可用 2536，别和其他软件冲突即可）
+  access_token: "123456" # 建议设一个 Token，下一步在 NapCat 里填一样的
 philia:
   name: Philia
   type: Socket
   role: Server
-  path: tcp://127.0.0.1:9401 # 同机部署（含跨 TS/RS）也可直接填本地名 Philia
+  path: Philia
 ```
 
-### 2. 创建 OneBot v11 应用端桥接器
+保存并点击 **启动**。
 
-新建 `Project/App/OB11Adapter/config.yml`，以正向 WebSocket（`type: ws`）对外暴露端口 `2536` 供下游 OneBot v11 应用连接（若下游框架作为反向 WS 应用端服务器监听，可将 `server.type` 改为 `ws-reverse` 并填写 `ws://127.0.0.1:端口`）：
+### 2. 在 NapCat / LLOneBot 里添加反向 WebSocket
 
-```yaml
-id: 01JSRQ10000000000000000002
-name: OneBotv11
-server:
-  type: ws
-  path: 2536
-philia:
-  name: Philia
-  type: Socket
-  role: Client
-  path:
-    - tcp://127.0.0.1:9401 # 同机部署（含跨 TS/RS）也可直接填 Impl/MilkyBot
-```
+打开 NapCat 的网络配置，新增一个 **WebSocket 客户端（反向 WS）**：
+- **URL**：填 `ws://127.0.0.1:2536`（如果两者在不同 Docker 容器里，把 `127.0.0.1` 换成宿主机或容器网络名）
+- **Token**：填上面设的 `123456`
 
-### 3. 启动两个项目（请先启动 Server 端）
+保存启用后，回到 Philia 日志就能看到连接成功提示，接下来就可以把 [Yunzai](./Yunzai.md) 或其他 Philia 应用插件连到这个 `Impl/NapCat` 上了！
 
-使用 TypeScript 运行时（`TRSSo/Philia`）：
+*(反过来，如果你已经在 NapCat 里开了正向 WebSocket 服务端比如 `3001` 端口，那上面 Philia 配置里的 `server.type` 就选 `ws`，`server.path` 填 `ws://127.0.0.1:3001` 即可。)*
 
-```sh
-# 方式 A：通过 TUI 后台启动两个项目
-node . tui
+## 场景二：把 Milky 协议端转成 OneBot v11 给其他机器人框架用
 
-# 方式 B：分别在两个终端前台启动
-node . run Project/Impl/MilkyBot
-node . run Project/App/OB11Adapter
-```
+手头只有支持 **Milky 1.3** 的协议端，但你想用的下游框架只认 **OneBot v11**？在 Philia 里建一头一尾两个项目就能无缝桥接：
 
-或使用 Rust 运行时（`TRSSo/philia-rs`，也可一端用 TS、另一端用 Rust）：
+1. **建一个 `Milky` 实现端**（`Project/Impl/MilkyBot/config.yml`）：
+   ```yaml
+   id: 01JSRQ10000000000000000001
+   name: Milky
+   server: http://127.0.0.1:3000
+   access_token: "你的Milky密钥"
+   philia:
+     name: Philia
+     type: Socket
+     role: Server
+     path: Philia
+   ```
+2. **再建一个 `OneBotv11` 应用端**（`Project/App/OB11Bridge/config.yml`）：
+   ```yaml
+   id: 01JSRQ10000000000000000002
+   name: OneBotv11
+   server:
+     type: ws     # 对外开启标准 OneBot v11 正向 WS 端口 2537（若下游要反向连，改 ws-reverse 填 ws:// 地址）
+     path: 2537
+   philia:
+     name: Philia
+     type: Socket
+     role: Client
+     path:
+       - Impl/MilkyBot
+   ```
+3. 先启动 `MilkyBot`，再启动 `OB11Bridge`，下游框架直接连 `ws://127.0.0.1:2537` 就能当成标准 OneBot v11 用了。
 
-```sh
-philia-rs check Project/Impl/MilkyBot/config.yml
-philia-rs check Project/App/OB11Adapter/config.yml --kind app
-philia-rs run Project/Impl/MilkyBot
-philia-rs run Project/App/OB11Adapter
-```
+## 场景三：协议端在服务器 A，机器人在服务器 B（跨机加密转发）
 
-## 场景二：跨主机 OneBot v11 转发（WebSocket RPC）
-
-若协议端（如 NapCat / Lagrange / LLOneBot）运行在主机 A，而应用框架运行在主机 B，只需将 `philia.type` 切换为 `WebSocket`（或使用 `Socket` 的 `tcp://host:port`）：
-
-- **主机 A（`Project/Impl/OB11HostA/config.yml`）**：`philia` 设为 `type: WebSocket`、`role: Server`、`path: 9400`（注：`philia-rs` 填纯数字端口时默认绑定 `127.0.0.1:9400`，跨机暴露可填 `path: "0.0.0.0:9400"` 或配合反向代理）。
-- **主机 B（`Project/App/OB11HostB/config.yml`）**：`philia` 设为 `type: WebSocket`、`role: Client`、`path: ["ws://主机A地址:9400"]`。
-
-两端连接建立后会自动协商编码与压缩格式（WebSocket 默认开启压缩优先，协商使用 `MsgPack` + `ZSTD`），并在连接成功后向下游推送 OneBot v11 `meta_event.lifecycle.connect` 事件。
+不想把 QQ 协议端和大体积机器人框架挤在同一台小内存机器上时：
+- **服务器 A（跑协议端 + Philia 实现端）**：实现端的 `philia` 选 `type: WebSocket`、`role: Server`、`path: "0.0.0.0:9400"`，并在 `opts.access_token` 设一个高强度密码。
+- **服务器 B（跑 Yunzai 或 Philia 应用端）**：连接类型选 `WebSocket`、`role: Client`、地址填 `ws://服务器A公网IP:9400`，填上相同的 `access_token`。
