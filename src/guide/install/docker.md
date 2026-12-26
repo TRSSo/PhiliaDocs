@@ -95,7 +95,7 @@ sha512sum -c sha512sums.txt --ignore-missing
 
 1. 在 1Panel 面板进入 **容器 → 编排 → 创建编排**。
 2. 将上方的 `docker-compose.yml` 内容粘贴到编辑器中，并将挂载路径改为宿主机持久化目录（如 `/opt/philia/Project:/app/Project`）。
-3. 若通过 HTTPS 反向代理暴露 `Philia-WebUI`，可在 WebUI 右上角 **系统设置** 弹窗或 `Project/App/WebUI/config.yml` 中配置：
+3. 若通过 HTTPS 反向代理暴露 `Philia-WebUI`，可在 WebUI 右上角 **系统设置** 弹窗或 `Project/WebUI/config.yml`（若不存在但存在旧路径 `Project/App/WebUI/config.yml`，会自动回退读取旧路径）中配置：
 
 ```yaml
 trust_proxy: true

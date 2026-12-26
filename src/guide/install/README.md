@@ -11,7 +11,7 @@ category:
 
 ::: tip
 - 如需使用 Rust 原生实现（`TRSSo/philia-rs`），请参阅 [Rust 实现安装与 CLI](./rust.md)。
-- 如需使用 Docker Compose、1Panel 或 `systemd` 进行生产部署（含 WebUI v4 反向代理配置），请参阅 [Docker、1Panel 与 systemd 部署](./docker.md)。
+- 如需使用 Docker Compose、1Panel 或 `systemd` 进行生产部署（含 WebUI 反向代理配置），请参阅 [Docker、1Panel 与 systemd 部署](./docker.md)。
 :::
 
 ## 安装程序
@@ -24,7 +24,12 @@ category:
 
 @tab Linux
 
-::svg-spinners:ring-resize:: 开发中
+```sh
+# 显式指定源（github | gitee | gitlab | gitcode，不做静默切换）
+curl -fsSL https://p.trss.me/install.sh | sh -s -- --source github --mode ts --with-webui
+```
+
+支持 `--mode ts|rs`、`--dir <目录>`、`--service none|user|system` 以及 `--update`（就地更新并保留 `Project/` 与 `Log/`）。
 
 :::
 

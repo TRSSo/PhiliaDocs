@@ -29,7 +29,7 @@ footer: false
 
 ---
 
-阅读更多：[菲莉娅(星之终途)](<https://zh.moegirl.org.cn/菲莉娅(星之终途)>)
+阅读更多：[菲莉娅(星之终途)](https://zh.moegirl.org.cn/菲莉娅%28星之终途%29)
 
 本文引自[萌娘百科](https://zh.moegirl.org.cn)，文字内容默认使用《知识共享 署名-非商业性使用-相同方式共享 3.0 中国大陆》协议。
 

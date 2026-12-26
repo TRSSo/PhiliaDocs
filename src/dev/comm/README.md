@@ -109,4 +109,10 @@ recv_verify = remote.verify.find(i => local.verify.includes(i))
 - 元信息 CRC32 校验不通过、JSON 解码失败或 `version` 不匹配
 - 任一方向不存在双方共同支持的编码或校验格式
 
+## 鉴权、`boot_id` 与 HTTP 事件流（SSE）
+
+- **`access_token` 鉴权**：`Socket` 与 `WebSocket` 传输层支持在握手/连接配置中携带 `access_token`（如 HTTP/WS `Authorization: Bearer <token>` 或握手元数据字段），用于保护非回环网络接口。
+- **`boot_id` 会话识别**：连接元信息可附带本次进程启动生成的随机 `boot_id`，便于对端区分“网络闪断重连”与“进程重启”，避免错误复用旧状态或序号游标。
+- **HTTP `GET /events`（SSE）**：HTTP 传输支持通过 `GET /events`（`text/event-stream`）订阅服务端推送的实时事件流，并配合 `Last-Event-ID` 或事件 `seq` 进行断线续传。
+
 <Catalog />

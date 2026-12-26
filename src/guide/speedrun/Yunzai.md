@@ -75,3 +75,14 @@ cd ../..
 
 - Philia 选择服务端时，选择客户端，并选择创建好的项目（推荐）
 - Philia 选择客户端时，选择服务端，Philia 实现端创建时填入这里得到的地址
+
+## 常用管理指令与 Guoba 面板
+
+- **`guoba.support.js`**：插件内置 Guoba 面板配置支持，可在 Guoba 可视化界面中直接管理 Philia 连接参数（含 `access_token`）。
+- **`#Philia连接`**：按当前配置发起并建立与实现端的连接。
+- **`#Philia重连`**：断开并重新连接指定 Philia 实例。
+- **`#Philia删除`**：移除不再使用的 Philia 连接配置。
+
+::: tip
+若 Philia 服务端启用了 `access_token` 鉴权，请在 `#Philia设置` 或 Guoba 面板中填写相同的 `access_token`。
+:::

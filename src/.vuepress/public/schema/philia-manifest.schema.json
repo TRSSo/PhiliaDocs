@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://p.trss.me/schema/philia-manifest.schema.json",
+  "title": "Philia Plugin Manifest",
+  "description": "Schema for philia.yml plugin manifest used by Philia TUI, philia-rs, and Philia-WebUI.",
+  "type": "object",
+  "required": ["name"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical plugin identifier."
+    },
+    "runtime": {
+      "type": "string",
+      "enum": ["typescript", "rust"],
+      "description": "Plugin execution runtime."
+    },
+    "type": {
+      "type": "string",
+      "enum": ["app", "impl", "both"],
+      "description": "Plugin role category."
+    },
+    "role": {
+      "type": "string",
+      "enum": ["app", "impl"],
+      "description": "Primary plugin role."
+    },
+    "entry": {
+      "type": "string",
+      "description": "Entry module path for TypeScript plugins."
+    },
+    "bin": {
+      "type": "string",
+      "description": "Executable name or relative path for Rust plugins."
+    },
+    "desc": {
+      "type": "string",
+      "description": "Human-readable plugin description."
+    },
+    "description": {
+      "type": "string",
+      "description": "Alias for desc."
+    },
+    "app": {
+      "type": "object",
+      "properties": {
+        "entry": { "type": "string" },
+        "bin": { "type": "string" },
+        "schema": { "type": "object" }
+      }
+    },
+    "impl": {
+      "type": "object",
+      "properties": {
+        "entry": { "type": "string" },
+        "bin": { "type": "string" },
+        "schema": { "type": "object" }
+      }
+    },
+    "schema": {
+      "type": "object",
+      "description": "Embedded JSON Schema Draft 2020-12 describing instance config.yml."
+    }
+  }
+}

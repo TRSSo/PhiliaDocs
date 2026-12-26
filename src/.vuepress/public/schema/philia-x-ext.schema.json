@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://p.trss.me/schema/philia-x-ext.schema.json",
+  "title": "Philia x-philia UI Schema Extension",
+  "description": "Schema for x-philia extension metadata embedded in JSON Schema nodes.",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "prompt": { "type": "string" },
+    "description": { "type": "string" },
+    "group": { "type": "string" },
+    "order": { "type": "number" },
+    "widget": {
+      "type": "string",
+      "enum": [
+        "text",
+        "password",
+        "number",
+        "port",
+        "select",
+        "multiselect",
+        "tags",
+        "switch",
+        "textarea",
+        "hidden",
+        "object-list",
+        "kv-map"
+      ]
+    },
+    "secret": { "type": "boolean" },
+    "readonly": { "type": "boolean" },
+    "skipInWizard": { "type": "boolean" },
+    "autoGenerate": { "type": "string", "enum": ["ulid", "hex16", "hex32"] },
+    "variants": {
+      "type": "object",
+      "description": "Conditional child schemas selected by a sibling field value."
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "kind"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "kind": { "type": "string", "enum": ["probe"] },
+          "targetField": { "type": "string" }
+        }
+      }
+    }
+  }
+}
