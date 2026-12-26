@@ -35,5 +35,5 @@ category:
 :::
 
 ::: info 开发者文档
-如果你想自己新建一个 Rust 插件工程，请看开发指南中的 [Rust 应用与插件开发](../../dev/app/rust.md)。
+如果你想自己新建一个 Rust 插件工程，请看开发指南中的 [Rust 插件开发](../../dev/plugin/rust.md)。
 :::

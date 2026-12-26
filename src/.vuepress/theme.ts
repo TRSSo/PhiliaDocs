@@ -120,6 +120,12 @@ export default hopeTheme({
       prefix: "fa6-solid:",
     },
 
+    redirect: {
+      config: {
+        "/dev/app/rust.html": "/dev/plugin/rust.html",
+      },
+    },
+
     pwa: {
       favicon: LOGO,
       update: "force",
