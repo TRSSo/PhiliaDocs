@@ -23,7 +23,11 @@ category:
 
 ### 预编译二进制
 
-可前往 [GitHub Releases](https://github.com/TRSSo/philia-rs/releases) 直接下载对应平台构建产物（`philia-rs-windows-x64.exe`、`philia-rs-macos-arm64`、`philia-rs-linux-x64`、`philia-rs-linux-arm64`）。
+可前往 [GitHub Releases](https://github.com/TRSSo/philia-rs/releases) 直接下载对应平台构建产物（`philia-rs-windows-x64.exe`、`philia-rs-macos-arm64`、`philia-rs-linux-x64`、`philia-rs-linux-arm64`），并使用附带的 `sha512sums.txt` 校验文件完整性：
+
+```sh
+sha512sum -c sha512sums.txt --ignore-missing
+```
 
 ### 源码编译
 
@@ -69,6 +73,7 @@ cargo test -r --workspace
 | `philia-rs list [root]`                                         | 扫描列出工作区下已创建的 `Project/{Impl,App}/*` 实例及已发现的 Rust / TypeScript 插件                                     |
 | `philia-rs check <file\|dir> [--kind impl\|app] [--root <dir>]` | 校验项目 `config.yml` 配置合法性（未指定 `--kind` 时自动按父目录 `Impl`/`App` 或已发现插件角色推断）                      |
 | `philia-rs tty [--dir Project/TTY] [--once <message>]`          | 启动交互式终端调试实现端（输入 `exit` 或 `quit` 退出）；指定 `--once` 时发送单条测试消息后立即退出                        |
+| `philia-rs service systemd [--root <dir>] [--dir <project>] [--name <unit>] [--out <path>] [--write [path]]` | 生成（或直接写入）Linux `systemd` 守护服务单元文件（默认指向 `<root>/Project/Impl/Default`） |
 | `philia-rs --help`                                              | 查看完整命令行参数说明                                                                                                    |
 
 - **日志环境变量（`PHILIA_LOG` / `RUST_LOG`）**：`philia-rs` 与 `philia-rs-app-template` 优先读取 `PHILIA_LOG`，未设置时读取 `RUST_LOG`（默认级别为 `info`，例如 `PHILIA_LOG=debug` 或 `RUST_LOG=philia=trace`）。
