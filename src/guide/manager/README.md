@@ -12,7 +12,7 @@ category:
 项目管理器用于创建、启动与管理实现端及应用端项目。
 
 - TypeScript 实现通过 `node . tui` 提供交互式终端界面（TUI），并支持 `node . run <项目路径>` 直接运行单个项目。
-- Rust 实现（`philia-rs`）共享同一套 `Project/`、`plugin/` / `plugins/` 目录结构与 `config.yml` 规范，可通过 `philia-rs tui`、`philia-rs start` / `stop` / `run`、`philia-rs plugin`、`philia-rs list`、`philia-rs check` 进行管理与运行；双端 TUI 协同管理详见 [Rust 项目与 TUI 协同管理](./rust-tui.md)。
+- Rust 实现（`philia-rs`）共享同一套 `Project/`、`plugin/` / `plugins/` 目录结构与 `config.yml` 规范，可通过 `philia-rs tui`、`philia-rs start` / `stop` / `run`、`philia-rs plugin`、`philia-rs list`、`philia-rs check` 进行管理与运行；双端 TUI 协同管理详见 [Rust 项目与 TUI 协同管理](./rust-tui.md)；图形化网页与手机 PWA 管理详见 [WebUI 可视化控制台](./webui.md)。
 
 ## 📂 项目文件夹示意图
 
