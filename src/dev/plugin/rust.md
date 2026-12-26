@@ -1,11 +1,11 @@
 ---
-title: Rust 应用与插件开发
+title: Rust 插件开发
 icon: code
-order: 4
+order: 3
 category:
   - 开发指南
   - 应用协议
-  - 应用端
+  - 应用端插件
 ---
 
 使用 [`TRSSo/philia-rs`](https://github.com/TRSSo/philia-rs) 与官方模板 [`TRSSo/philia-rs-app-template`](https://github.com/TRSSo/philia-rs-app-template) 可以在 Rust（Edition 2024）中编写强类型插件应用、自定义 RPC 客户端或全新的协议实现端。
@@ -263,17 +263,17 @@ pub async fn run_custom_app() -> philia_util::Result<()> {
 
 ## `philia-rs` 工作区模块划分与源码校验
 
-| Crate | 职责说明 |
-| --- | --- |
-| `philia-rs` | 顶层聚合库、命令行入口与无 Node 原生 `axum` WebUI 核心运维回退服务 |
-| `philia-util` | 公共错误类型、YAML 配置存储（`ConfigStore`）、分类日志、ULID、`ModeMatch` 与 URI 工具 |
-| `philia-connect` | Socket（UDS / TCP / 4GB 分片）、WebSocket、HTTP（`202` 异步轮询与 `/events` SSE 推送）双向鉴权 RPC 层 |
-| `philia-protocol` | 应用协议结构体（含递归 `Forward` 消息段）、`RpcApiClient`、256 条 `seq` 事件回放缓冲与 `TtyImpl` |
-| `philia-onebot` | OneBot v11 实现端适配器、应用端桥接服务与单遍安全 CQ 码编解码器 |
-| `philia-milky` | Milky 1.3 HTTP API + `/event` WebSocket 客户端及双向协议转换器 |
-| `philia-oicq` | OICQ / ICQQ 兼容层客户端、联系人/群文件系统（`Gfs`）、消息段与多级事件冒泡 |
-| `philia-plugin` | 插件构建器、权限与分群黑白名单分发、持久化 `KvStore` 及 `testing::TestHost` |
-| `philia-project` | `config.yml` / `philia.yml` Schema 解析校验、日志环形缓冲、Notice v2 与 `PhiliaRpcHost` |
+| Crate             | 职责说明                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `philia-rs`       | 顶层聚合库、命令行入口与无 Node 原生 `axum` WebUI 核心运维回退服务                                    |
+| `philia-util`     | 公共错误类型、YAML 配置存储（`ConfigStore`）、分类日志、ULID、`ModeMatch` 与 URI 工具                 |
+| `philia-connect`  | Socket（UDS / TCP / 4GB 分片）、WebSocket、HTTP（`202` 异步轮询与 `/events` SSE 推送）双向鉴权 RPC 层 |
+| `philia-protocol` | 应用协议结构体（含递归 `Forward` 消息段）、`RpcApiClient`、256 条 `seq` 事件回放缓冲与 `TtyImpl`      |
+| `philia-onebot`   | OneBot v11 实现端适配器、应用端桥接服务与单遍安全 CQ 码编解码器                                       |
+| `philia-milky`    | Milky 1.3 HTTP API + `/event` WebSocket 客户端及双向协议转换器                                        |
+| `philia-oicq`     | OICQ / ICQQ 兼容层客户端、联系人/群文件系统（`Gfs`）、消息段与多级事件冒泡                            |
+| `philia-plugin`   | 插件构建器、权限与分群黑白名单分发、持久化 `KvStore` 及 `testing::TestHost`                           |
+| `philia-project`  | `config.yml` / `philia.yml` Schema 解析校验、日志环形缓冲、Notice v2 与 `PhiliaRpcHost`               |
 
 源码开发与打包门禁命令：
 

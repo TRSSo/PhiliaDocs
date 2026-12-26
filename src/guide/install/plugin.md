@@ -65,5 +65,5 @@ node . plugin remove Philia-Impl-ICQQ
 ```
 
 ::: info 想自己写插件？
-本页只讲怎么**安装和使用**现成插件。如果你打算自己编写新的 TypeScript 或 Rust 插件，请看开发指南中的 [TypeScript 插件开发](../../dev/plugin/README.md) 与 [Rust 应用与插件开发](../../dev/app/rust.md)。
+本页只讲怎么**安装和使用**现成插件。如果你打算自己编写新的 TypeScript 或 Rust 插件，请看开发指南中的 [TypeScript 插件开发](../../dev/plugin/ts.md) 与 [Rust 插件开发](../../dev/plugin/rust.md)。
 :::
