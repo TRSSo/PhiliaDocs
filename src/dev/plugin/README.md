@@ -287,3 +287,36 @@ schema:
 - **TypeScript 插件（`Project.getConfigSchema()`）**：在 `src/app.ts` 中使用 `"philia/project/schema"` 提供的构建器（`createCommandConfigSchema`、`createPhiliaRpcSchema`、`createLoggerConfigSchema`、`toPlainJsonSchema`）实现 `static override getConfigSchema()` 与 `static override createConfig()`，并通过 `pnpm run export-schema`（如模板内置的 `scripts/export-schema.mjs --sync` / `--check`）自动生成或校验 `philia.yml`，保证代码类型与静态清单严格一致。
 - **Rust 插件（`ConfigSchemaProvider`）**：在 `philia-rs-app-template` 中为配置结构体实现 `philia_project::ConfigSchemaProvider` 特征，并调用内置 CLI 子命令 `<binary> export-schema --manifest --sync` 同步更新 `philia.yml`。
 - **常用 `x-philia` 扩展字段**：支持 `widget`（`text`、`password`、`port`、`select`、`multiselect`、`tags`、`switch`、`hidden`、`object-list`、`kv-map`）、`group`、`order`、`prompt`、`secret: true`（WebUI 自动脱敏回填）、`autoGenerate: "ulid"`、`skipInWizard: true`、`actions`（如 `{ id, label, kind: "probe", targetField }`）以及按兄弟字段动态切换子表单的 `variants` 条件分支。
+
+## 子插件策略持久化、上下文 KV 与单元测试底座
+
+- **子插件运行策略（`<projectDir>/data/plugins.yml`）**：`PluginManager` 自动将各子插件的 `enabled`、`enable_groups`、`disable_groups`（黑名单优先于白名单）及独立 `config` 原子持久化至实例目录下的 `data/plugins.yml`，重启与 `reloadSubPlugins()` 后自动恢复。
+- **上下文资源与热重载清理（`ctx.dataDir` / `ctx.kv` / `ctx.signal` / `ctx.onDispose`）**：
+  - `ctx.dataDir`：子插件专属持久化目录（名称自动做路径安全转义）。
+  - `ctx.kv`：基于原子写入的轻量异步键值存储（`await ctx.kv.get(key)` / `set(key, val)` / `delete(key)`）。
+  - `ctx.signal` 与 `ctx.onDispose(fn)`：在子插件被停用或热重载时自动触发 `AbortSignal` 并执行注册的清理回调，防止原生定时器或外部连接泄漏。
+- **命令权限分级强校验（`PermissionLevel`）**：在 `command` 定义上声明 `permission: PermissionLevel.Admin`（或 `Owner` / `User` / `Ban`）后，`EventHandle.command()` 会根据 `App` 配置的 `permission.owners` / `admins` / `banned` 及群聊管理员身份自动拦截越权调用。
+- **零套接字单测底座（`philia/testing`）**：
+  ```ts
+  import { createTestHost } from "philia/testing"
+  import myPlugin from "../src/app/my-plugin.js"
+
+  const host = await createTestHost(myPlugin.plugin, { owners: ["10001"] })
+  await host.sendMessage("/admin-cmd", { userId: "10001", groupId: "90001" })
+  console.log(host.sentMessages)
+  await host.cleanup()
+  ```
+
+## WebUI 控制台扩展接口与 Schema 控件协议参考
+
+`Philia-WebUI` 在读取插件 `philia.yml` 渲染配置工作台及对外提供自动化运维接口时遵循以下契约：
+
+- **深层结构化表单控件**：
+  - `type: "array"` 且 `items` 为对象 Schema（或显式指定 `x-philia.widget: "object-list"`）：渲染为可折叠对象卡片列表（新增自动填充默认值、复制时自动清空 `SECRET_MASK` 敏感掩码字段、支持上下排序与删除）。
+  - `type: "object"` 且无固定 `properties`、包含 `additionalProperties` Schema（或指定 `x-philia.widget: "kv-map"`）：渲染为动态键值字典编辑器（含键名唯一性校验与 RFC 6901 JSON Pointer 转义）。
+  - `x-philia.actions`：声明 `{ id, label, kind: "probe", targetField }` 时在字段旁渲染在线探测按钮，由服务端 `POST /api/v1/projects/:kind/:name/config/probe` 在 SSRF 防护校验后执行 HTTP/WS 连通性测试。
+  - 包含递归 `$ref` 或对象 `oneOf` 联合等无法静态展开的结构时，界面显示提示徽章并提供一键跳转至保留注释的 YAML AST 编辑器。
+- **控制台核心 REST API 与 RBAC 约定**：
+  - 会话鉴权与角色：`GET /api/v1/auth/status` 返回 `{ authenticated, role: "admin" | "viewer" }`；配置 `viewer_token` 时生成的 `viewer` 会话仅允许读取状态、拓扑与脱敏配置，所有写接口以及 `/api/v1/settings`、`/api/v1/workspace/backup`、`/api/v1/audit` 均由 `requireAdmin` 拦截返回 `403`。
+  - 变更审计与时序指标：所有管理员变更请求追加记录至 `audit.jsonl`（5 MB 自动轮转，通过 `GET /api/v1/audit` 查询）；运行中项目按 10 秒间隔维护 360 点（1 小时）环形指标缓冲，通过 `GET /api/v1/projects/:kind/:name/metrics/history?window=15m|1h` 获取。
+  - 插件生命周期接口：`POST /api/v1/plugins/:name/check-update`（对比远端分支最新提交与本地脏状态）、`POST /api/v1/plugins/:name/update-git`（支持干净工作区下的 `resetToRemote` 强推分支恢复与源码分支自动构建）、`DELETE /api/v1/plugins/:name`（带 `Project/{Impl,App}/*` 实例引用保护与 `force` 参数）。
