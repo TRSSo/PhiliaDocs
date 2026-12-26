@@ -244,6 +244,7 @@ export const repeater = new createPlugin("复读机", "单次与持续复读示�
 为了让 `node . tui`、`philia-rs tui` 与 `Philia-WebUI` 能够在未启动项目进程时统一发现插件并自动渲染交互式创建向导与可视化配置表单，插件仓库根目录应提供 `philia.yml` 清单，内嵌符合 **JSON Schema Draft 2020-12** 标准的 `schema` 字段及 `x-philia` UI 扩展元数据：
 
 ```yaml
+# yaml-language-server: $schema=https://p.trss.me/schema/philia-manifest.schema.json
 name: philia-template
 runtime: typescript # Rust 插件填 rust 并提供 bin 字段
 type: app           # app（应用端）或 impl（实现端）
@@ -282,6 +283,7 @@ schema:
 
 ### 动态导出与同步校验（`export-schema`）
 
+- **编辑器自动补全与校验**：在 `philia.yml` 首行添加 `# yaml-language-server: $schema=https://p.trss.me/schema/philia-manifest.schema.json` 即可获得 IDE 实时校验（`x-philia` 扩展字段定义见 `https://p.trss.me/schema/philia-x-ext.schema.json`）。
 - **TypeScript 插件（`Project.getConfigSchema()`）**：在 `src/app.ts` 中使用 `"philia/project/schema"` 提供的构建器（`createCommandConfigSchema`、`createPhiliaRpcSchema`、`createLoggerConfigSchema`、`toPlainJsonSchema`）实现 `static override getConfigSchema()` 与 `static override createConfig()`，并通过 `pnpm run export-schema`（如模板内置的 `scripts/export-schema.mjs --sync` / `--check`）自动生成或校验 `philia.yml`，保证代码类型与静态清单严格一致。
 - **Rust 插件（`ConfigSchemaProvider`）**：在 `philia-rs-app-template` 中为配置结构体实现 `philia_project::ConfigSchemaProvider` 特征，并调用内置 CLI 子命令 `<binary> export-schema --manifest --sync` 同步更新 `philia.yml`。
-- **常用 `x-philia` 扩展字段**：支持 `widget`（`text`、`password`、`port`、`select`、`multiselect`、`tags`、`switch`、`hidden`）、`group`、`order`、`prompt`、`secret: true`（WebUI 自动脱敏回填）、`autoGenerate: "ulid"`、`skipInWizard: true` 以及按兄弟字段动态切换子表单的 `variants` 条件分支。
+- **常用 `x-philia` 扩展字段**：支持 `widget`（`text`、`password`、`port`、`select`、`multiselect`、`tags`、`switch`、`hidden`、`object-list`、`kv-map`）、`group`、`order`、`prompt`、`secret: true`（WebUI 自动脱敏回填）、`autoGenerate: "ulid"`、`skipInWizard: true`、`actions`（如 `{ id, label, kind: "probe", targetField }`）以及按兄弟字段动态切换子表单的 `variants` 条件分支。

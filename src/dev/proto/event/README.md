@@ -23,6 +23,7 @@ category:
 | type   | `message` \| `notice` \| `request`    | 事件类型                                                                             |
 | scene  | string                                | 事件具体场景                                                                         |
 | time   | number                                | 事件时间，Unix 时间戳（单位：秒；两端均自动将浮点秒或数字字符串规范化为数值/整数秒） |
+| seq?   | number                                | 可选单调递增事件序号，用于断线重连后去重与顺序恢复                                   |
 | group? | [群信息](../struct/contact.md#群信息) | 关联的群信息（可选）                                                                 |
 | raw?   | 未知                                  | 平台原始事件对象                                                                     |
 
