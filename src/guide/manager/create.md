@@ -9,7 +9,7 @@ category:
 一套能正常收发消息的机器人，通常由两部分配对组成：
 
 1. **实现端（`Project/Impl/*`）**：负责跟聊天平台打交道（比如连 NapCat/Lagrange 的 `OneBotv11`、直接登 QQ 的 `Philia-Impl-ICQQ`、或连 `Milky`）。
-2. **应用端（`Project/App/*`）**：负责具体的聊天指令和业务功能（比如各种功能插件，或者把消息转给外部的 **Yunzai**）。
+2. **应用端（`Project/App/*`）**：负责具体的聊天指令和业务功能（比如一键托管或桥接 **Yunzai** 的 `Philia-App-Yunzai`、托管 **GsCore** 的 `philia-rs-app-gscore`，以及各类聊天功能插件）。
 
 ## 在 TUI 或 WebUI 中创建
 
@@ -56,7 +56,7 @@ philia:
 id: 01JSRN5WPSWXW7P6EHP8Q65FGB
 name: Milky
 server: http://127.0.0.1:3000 # Milky 协议端地址
-access_token: ""              # 可选鉴权 Token
+access_token: "" # 可选鉴权 Token
 philia:
   name: Philia
   type: Socket

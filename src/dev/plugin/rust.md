@@ -56,8 +56,10 @@ philia-rs-app-template
 ```
 
 ::: tip 与 TypeScript 宿主工作区及 TUI 混布
-直接将 Rust 插件工程放入工作区的 `plugin/<名称>` 或 `plugins/<名称>` 目录（或通过 `node . tui` → `📦 插件管理` / `philia-rs plugin new` 一键初始化），即可在 `node . tui` 与 `philia-rs tui` 中统一创建、编译、启停及采集日志，详见 [Rust 项目与 TUI 协同管理](../../guide/manager/rust-tui.md) 与 [跨语言互通与兼容性](../interop.md)。
-:::
+
+- 直接将 Rust 插件工程放入工作区的 `plugin/<名称>` 或 `plugins/<名称>` 目录（或通过 `node . tui` → `📦 插件管理` / `philia-rs plugin new` 一键初始化），即可在 `node . tui` 与 `philia-rs tui` 中统一创建、编译、启停及采集日志，详见 [Rust 项目与 TUI 协同管理](../../guide/manager/rust-tui.md) 与 [跨语言互通与兼容性](../interop.md)。
+- 如需参考包含外部服务自动安装托管、进程监督与多协议转换的完整 Rust 生产级应用插件实现，可参阅官方仓库 [`TRSSo/philia-rs-app-gscore`](https://github.com/TRSSo/philia-rs-app-gscore)。
+  :::
 
 ## 依赖引入
 
