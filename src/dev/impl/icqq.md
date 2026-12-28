@@ -31,4 +31,4 @@ pnpm i -P
 
 ## 与应用端对接
 
-创建 `Philia-Impl-ICQQ` 实现端实例后，任意兼容 Philia 协议的应用端（如 `Philia-App-Template`、`Yunzai-Philia-Plugin` 或 `philia-rs` 应用）均可通过 `Socket` 或 `WebSocket` 连接并订阅事件。
+创建 `Philia-Impl-ICQQ` 实现端实例后，任意兼容 Philia 协议的应用端（如 `Philia-App-Template`、`Philia-App-Yunzai`、`Yunzai-Philia-Plugin` 或 `philia-rs` 应用）均可通过 `Socket` 或 `WebSocket` 连接并订阅事件。
