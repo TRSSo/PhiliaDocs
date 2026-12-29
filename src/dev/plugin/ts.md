@@ -25,7 +25,8 @@ pnpm --dir plugin/template test
 
 - 如需参考包含跨平台子进程守护、自动部署、动态配置 Schema（`when` 条件展示）与多账号协议桥接的完整 TypeScript 生产级应用插件实现，可参阅官方仓库 [`TRSSo/Philia-App-Yunzai`](https://github.com/TRSSo/Philia-App-Yunzai)。
 - 如需在 `<Philia>/plugin/` 下放置 Rust 二进制项目并通过 `node . tui` 与 TypeScript 插件项目协同创建和管理，请参阅 [Rust 项目与 TUI 协同管理](../../guide/manager/rust-tui.md)。
-  :::
+
+:::
 
 模板仓库目录结构如下：
 

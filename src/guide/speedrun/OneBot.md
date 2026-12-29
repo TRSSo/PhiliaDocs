@@ -22,8 +22,8 @@ category:
 id: 01JSRMV07VY3B4H227FYWEMKM9
 name: OneBotv11
 server:
-  type: ws-reverse      # 反向 WS：由 Philia 监听端口，等 NapCat 连过来
-  path: 2536            # 监听端口号（本机可用 2536，别和其他软件冲突即可）
+  type: ws-reverse # 反向 WS：由 Philia 监听端口，等 NapCat 连过来
+  path: 2536 # 监听端口号（本机可用 2536，别和其他软件冲突即可）
   access_token: "123456" # 建议设一个 Token，下一步在 NapCat 里填一样的
 philia:
   name: Philia
@@ -37,12 +37,13 @@ philia:
 ### 2. 在 NapCat / LLOneBot 里添加反向 WebSocket
 
 打开 NapCat 的网络配置，新增一个 **WebSocket 客户端（反向 WS）**：
+
 - **URL**：填 `ws://127.0.0.1:2536`（如果两者在不同 Docker 容器里，把 `127.0.0.1` 换成宿主机或容器网络名）
 - **Token**：填上面设的 `123456`
 
 保存启用后，回到 Philia 日志就能看到连接成功提示，接下来就可以把 [Yunzai](./Yunzai.md) 或其他 Philia 应用插件连到这个 `Impl/NapCat` 上了！
 
-*(反过来，如果你已经在 NapCat 里开了正向 WebSocket 服务端比如 `3001` 端口，那上面 Philia 配置里的 `server.type` 就选 `ws`，`server.path` 填 `ws://127.0.0.1:3001` 即可。)*
+_(反过来，如果你已经在 NapCat 里开了正向 WebSocket 服务端比如 `3001` 端口，那上面 Philia 配置里的 `server.type` 就选 `ws`，`server.path` 填 `ws://127.0.0.1:3001` 即可。)_
 
 ## 场景二：把 Milky 协议端转成 OneBot v11 给其他机器人框架用
 
@@ -65,7 +66,7 @@ philia:
    id: 01JSRQ10000000000000000002
    name: OneBotv11
    server:
-     type: ws     # 对外开启标准 OneBot v11 正向 WS 端口 2537（若下游要反向连，改 ws-reverse 填 ws:// 地址）
+     type: ws # 对外开启标准 OneBot v11 正向 WS 端口 2537（若下游要反向连，改 ws-reverse 填 ws:// 地址）
      path: 2537
    philia:
      name: Philia
@@ -79,5 +80,6 @@ philia:
 ## 场景三：协议端在服务器 A，机器人在服务器 B（跨机加密转发）
 
 不想把 QQ 协议端和大体积机器人框架挤在同一台小内存机器上时：
+
 - **服务器 A（跑协议端 + Philia 实现端）**：实现端的 `philia` 选 `type: WebSocket`、`role: Server`、`path: "0.0.0.0:9400"`，并在 `opts.access_token` 设一个高强度密码。
 - **服务器 B（跑 Yunzai 或 Philia 应用端）**：连接类型选 `WebSocket`、`role: Client`、地址填 `ws://服务器A公网IP:9400`，填上相同的 `access_token`。

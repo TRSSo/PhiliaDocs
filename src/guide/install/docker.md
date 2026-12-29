@@ -72,6 +72,7 @@ docker compose logs -f philia-rs
 ### 2. 找到 WebUI 登录密码
 
 首次启动后有两种方式获取密码：
+
 - 看上面的 `docker compose logs philia-webui` 输出，里面会打印一条带 `?token=...` 的免密登录链接。
 - 直接打开宿主机挂载目录下的 **`./Project/WebUI/config.yml`**，里面的 `access_token` 就是当前登录密码。
 
@@ -141,6 +142,7 @@ sudo systemctl enable --now philia-rs
 :::
 
 日常运维命令：
+
 - **看实时输出日志**：`sudo journalctl -u philia-webui -f`
 - **重启服务**：`sudo systemctl restart philia-webui`
 - **停止服务**：`sudo systemctl stop philia-webui`

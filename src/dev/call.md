@@ -130,7 +130,8 @@ category:
 
 - **未注册方法**：默认处理器统一抛出 `name: "NotFoundError"`（TypeScript 消息为 `处理器 <name> 不存在`，Rust 消息为 `Handler <name> not found`）。
 - **本地编码错误**：若发送端无法将请求序列化为当前协商的编码格式，直接在调用端拒绝（TypeScript 为 `code: "RPC_ENCODE_ERROR"`，Rust 为 `EncodeError`），不会断开底层连接，也不会触发超时重发。
-  :::
+
+:::
 
 ## ⏰ 超时与并发队列处理
 
@@ -157,7 +158,8 @@ category:
 
 - **TypeScript（`TRSSo/Philia`）**：当处理器返回 `Promise`（或 Thenable）时，框架自动先向对端回发 `code: 2`，待异步完成后再回发 `code: 1` 或 `code: 3`。
 - **Rust（`TRSSo/philia-rs`）**：`HandleMap` 默认启用 `200ms` 异步确认阈值（`DEFAULT_ASYNC_THRESHOLD = 200ms`），耗时在阈值内直接回发终态帧，超过阈值自动先补发 `code: 2`；也可调用 `with_async_threshold(duration)` 调整阈值，或通过 `set_always_ack(true)` / `philia.opts.emit_async_ack: true` 设为始终立即发送 `code: 2`。
-  :::
+
+:::
 
 ### 同一连接内重试
 

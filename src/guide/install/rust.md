@@ -49,16 +49,16 @@ chmod +x philia-rs
 
 ## 3. 常用命令速查
 
-| 命令 | 用途 |
-| --- | --- |
-| `philia-rs tui` | 打开终端交互管理菜单 |
-| `philia-rs webui [--host 0.0.0.0] [--port 2530]` | 启动网页管理控制台 |
-| `philia-rs list` | 列出当前目录下所有项目实例与插件状态 |
-| `philia-rs start Project/Impl/NapCat` | 在后台启动指定项目（退出 SSH 也不会停） |
-| `philia-rs stop Project/Impl/NapCat` | 停止后台运行中的项目 |
-| `philia-rs run Project/Impl/NapCat` | 在当前窗口前台运行（方便直接看报错，按 `Ctrl+C` 停止） |
-| `philia-rs check Project/Impl/NapCat` | 检查 `config.yml` 有没有填错格式或端口 |
-| `philia-rs service systemd --write` | 生成并写入 Linux `systemd` 开机自启服务 |
+| 命令                                             | 用途                                                   |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| `philia-rs tui`                                  | 打开终端交互管理菜单                                   |
+| `philia-rs webui [--host 0.0.0.0] [--port 2530]` | 启动网页管理控制台                                     |
+| `philia-rs list`                                 | 列出当前目录下所有项目实例与插件状态                   |
+| `philia-rs start Project/Impl/NapCat`            | 在后台启动指定项目（退出 SSH 也不会停）                |
+| `philia-rs stop Project/Impl/NapCat`             | 停止后台运行中的项目                                   |
+| `philia-rs run Project/Impl/NapCat`              | 在当前窗口前台运行（方便直接看报错，按 `Ctrl+C` 停止） |
+| `philia-rs check Project/Impl/NapCat`            | 检查 `config.yml` 有没有填错格式或端口                 |
+| `philia-rs service systemd --write`              | 生成并写入 Linux `systemd` 开机自启服务                |
 
 ::: tip 调整终端日志详细程度
 排查连接不上等问题时，可以在命令前加 `PHILIA_LOG=debug` 查看详细通信过程，例如：
