@@ -11,6 +11,7 @@ category:
 通过官方应用端插件 **`philia-rs-app-gscore`**，可以把你在 Philia 里登录的 QQ（无论是 [ICQQ](./ICQQ.md)、[NapCat / OneBot](./OneBot.md) 还是 Milky）接到 **GsCore（早柚核心）**，使用 `GenshinUID`、`StarRailUID`、`ZZZUID`、`WutheringUID` 等游戏辅助插件。
 
 它支持两种用法：
+
 - **连接已有 GsCore（最简单）**：你已经在本地或别的服务器跑了 GsCore，直接连过去即可。
 - **内置托管 GsCore（免手动配环境）**：让插件帮你自动下载、安装和启动 GsCore，并在 WebUI 里直接看实时日志。
 

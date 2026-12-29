@@ -13,7 +13,8 @@ HTTP 用于只需要单向请求 API 的情况，可挂载在服务端 `philia.h
 
 - HTTP 协议仅可单向请求服务端，请勿调用需反向请求客户端的 API，如：接收事件（`receiveEvent`）。
 - 官方 TypeScript 与 Rust 实现的 HTTP RPC 服务端均内置可选的 **`access_token` 鉴权**与 **`path` 路由前缀**；跨网络或公网暴露时请务必配置强 `access_token` 并在反向代理层启用 TLS。
-  :::
+
+:::
 
 ## 请求格式
 
